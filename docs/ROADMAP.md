@@ -308,6 +308,12 @@ Kept short deliberately; the point is that the list above is the live one.
       next launch no longer replays revisions 6 and 7 over what was changed since.
 - [x] A deload lasts seven days at any hour; the end date was a UTC date and ran eight days when
       started in the evening.
+- [x] **"Shoulders" is no longer one muscle on the Progress tab.** It read about 16 sets a week
+      and "good" while the side delts were getting 5.7 — most of the number was front delt,
+      half-credited from chest pressing. Lifts are now tagged Front Delts or Side Delts, the tab
+      shows all three delts, and the front delt is held to a lower range (6 to 16) because every
+      chest press already trains it. Found by auditing the real program on 2026-12-05; rear
+      delts and calves were the other two muscles under 10.
 
 ---
 

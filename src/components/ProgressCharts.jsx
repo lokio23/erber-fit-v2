@@ -4,6 +4,7 @@ import { TrendingUp, TrendingDown, Minus, Trophy, Flame, Dumbbell, Target } from
 import { useWorkout } from '../WorkoutContext'
 import NextWeights from './NextWeights'
 import { EXERCISE_LIBRARY } from '../data/workouts'
+import { MUSCLE_GROUP_ORDER, bandFor, zoneOf } from '../data/muscleGroups'
 import {
   findPR, displayWeight, formatDate, calcEstimated1RM,
   calcSetsPerMuscleGroup, calcWeeklyTotalSets, calcWorkoutsThisWeek,
@@ -16,25 +17,6 @@ const TOOLTIP_STYLE = {
   borderRadius: '8px',
   fontSize: '12px',
   fontFamily: 'DM Mono',
-}
-
-const MUSCLE_GROUP_ORDER = ['Chest', 'Back', 'Shoulders', 'Quads', 'Hamstrings', 'Glutes', 'Biceps', 'Triceps', 'Rear Delts', 'Calves', 'Core']
-
-// Framed as efficiency, not safety. The MEV/MAV/MRV framework has no peer-reviewed
-// validation, and the best current dose-response meta-regression (Pelland et al.)
-// found diminishing returns with NO inverted-U — more sets never became harmful, just
-// progressively less productive. So "above the band" means low return, not danger.
-// Core gets a lower band: it is a smaller muscle group with less to gain from volume.
-const DEFAULT_SET_BAND = { min: 10, high: 20 }
-const SET_BANDS = { Core: { min: 4, high: 12 } }
-const bandFor = (muscle) => SET_BANDS[muscle] || DEFAULT_SET_BAND
-
-function zoneOf(muscle, sets) {
-  if (sets === 0) return 'none'
-  const { min, high } = bandFor(muscle)
-  if (sets < min) return 'below'
-  if (sets <= high) return 'effective'
-  return 'diminishing'
 }
 
 const ZONE_TEXT = { none: 'text-muted/30', below: 'text-red-400', effective: 'text-accent', diminishing: 'text-accent-secondary' }
