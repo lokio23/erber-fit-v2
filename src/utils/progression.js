@@ -27,6 +27,8 @@ export const HOLD_LOOKBACK = 3
 
 const LIBRARY = Object.fromEntries(EXERCISE_LIBRARY.map(e => [e.id, e]))
 const EPS = 1e-9
+const fill = (count, value) => Array.from({ length: count }, () => value)
+const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n))
 
 // Epley, unrounded. Poor above ~15 reps, which is fine here: it only decides when a
 // jump unlocks, and landing lower than predicted is caught by the drop rule.
@@ -136,38 +138,105 @@ export function exerciseHistory(sessions, exerciseId, exerciseName) {
     const done = (ex.sets || []).filter(s => s.completed)
     if (done.length === 0) continue
     const { weight, reps } = workingSets(done)
-    history.push({ date: session.date, weight, reps, effort: ex.effort ?? null })
+    const [min, max] = [ex.targetRepsMin, ex.targetRepsMax]
+    history.push({
+      date: session.date, weight, reps, effort: ex.effort ?? null,
+      // The rep target the session was done under. Missing on sessions logged before
+      // targets were recorded, and on exercises added mid-session.
+      range: min > 0 && max > 0 ? [min, max] : null,
+    })
   }
   return history.sort((a, b) => b.date.localeCompare(a.date))
 }
 
-const fill = (count, value) => Array.from({ length: count }, () => value)
-const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n))
+// A lift can be done two ways — at its usual reps, and standing in for a main lift on a
+// heavy day. 145 x 12 says little about what to load for sets of 7, and a heavy day at
+// 165 x 7 must not read as "too heavy" on the next ordinary one. So each rule below only
+// looks at sessions done under the same kind of rep target.
+//
+// "The same kind" is deliberately loose: targets that overlap or meet count as one.
+// 8-10 on one day and 10-12 on another share a record, and nudging a range in the
+// program editor (15-20 to 10-15) does not throw the record away. A session with no
+// recorded target counts everywhere.
+function sameKindOfWork(range, exercise) {
+  if (!range) return true
+  return range[0] <= exercise.repsMax && exercise.repsMin <= range[1]
+}
 
-// status: no_data | untracked | layoff | drop | hold | increase | build
-export function recommend(exercise, history, { step = DEFAULT_STEP, bodyweight = 0, today } = {}) {
+// No record at these reps yet: translate the most recent session at any reps into a
+// starting weight, with the same Epley arithmetic a weight jump uses. A first guess —
+// the weight field is editable and the next session works from what was actually done.
+function estimate(exercise, basis, { step, bodyweight, maxWeight }) {
+  const sets = Math.max(1, exercise.sets || 1)
+  const lowest = Math.min(...basis.reps)
+  const result = {
+    status: 'estimate',
+    last: { weight: basis.weight, reps: basis.reps, date: basis.date },
+    unlock: null, nextWeight: null, stalled: false,
+  }
+  const from = loadOf(exercise, basis.weight, bodyweight)
+  if (from <= 0) {
+    return { ...result, weight: basis.weight, goals: fill(sets, clamp(lowest, exercise.repsMin, exercise.repsMax)) }
+  }
+  const target = Math.round((exercise.repsMin + exercise.repsMax) / 2)
+  const added = getLoadConvention(exercise) === 'added'
+  const load = oneRepMax(from, lowest) / (1 + target / 30)
+  const limited = Number.isFinite(maxWeight) && basis.weight <= maxWeight
+  const ceiling = limited ? Math.floor(maxWeight / step + EPS) * step : Infinity
+  const weight = clamp(Math.round((load - (added ? bodyweight : 0)) / step) * step, added ? 0 : step, ceiling)
+  const reps = clamp(predictReps(exercise, basis.weight, lowest, weight, bodyweight), exercise.repsMin, exercise.repsMax)
+  return { ...result, weight, goals: fill(sets, reps) }
+}
+
+// Everything recommend() needs from settings, in one place, so the exercise card and
+// the overview list cannot drift apart. The dumbbell limit applies to dumbbell lifts
+// only: it is the heaviest dumbbell on the rack, not a limit on a bar or a stack.
+export function engineOptions(exercise, settings = {}, today) {
+  const limited = equipmentOf(exercise) === 'dumbbell' && settings.maxDumbbell > 0
+  return {
+    step: settings.weightSteps?.[exercise.id] ?? DEFAULT_STEP,
+    bodyweight: settings.bodyweight || 0,
+    today,
+    maxWeight: limited ? settings.maxDumbbell : Infinity,
+  }
+}
+
+// status: no_data | untracked | estimate | layoff | drop | hold | increase | build
+export function recommend(exercise, allHistory, { step = DEFAULT_STEP, bodyweight = 0, today, maxWeight = Infinity } = {}) {
   const sets = Math.max(1, exercise.sets || 1)
 
   if (isUntracked(exercise)) {
-    return { status: 'untracked', weight: history[0]?.weight ?? null, goals: null }
+    return { status: 'untracked', weight: allHistory[0]?.weight ?? null, goals: null }
   }
-  if (history.length === 0) return { status: 'no_data', weight: null, goals: null }
+  if (allHistory.length === 0) return { status: 'no_data', weight: null, goals: null }
+
+  // Every rule from here on works only from sessions done under this kind of rep target.
+  const history = allHistory.filter(h => sameKindOfWork(h.range, exercise))
+  if (history.length === 0) return estimate(exercise, allHistory[0], { step, bodyweight, maxWeight })
 
   const last = history[0]
   const weight = last.weight
-  const loadable = canAddWeight(exercise, weight)
+  // At the heaviest dumbbell on the rack there is no next weight, so the lift goes on
+  // building reps rather than being told to add load it cannot add.
+  // A lift already logged above the limit is plainly not using that dumbbell (the library
+  // calls the hip thrust a dumbbell lift; it is done at 150), so the limit is ignored.
+  const capped = canAddWeight(exercise, weight) && weight <= maxWeight && weight + step > maxWeight
+  const loadable = canAddWeight(exercise, weight) && !capped
   const unlock = loadable ? unlockReps(exercise, weight, step, bodyweight) : null
   const base = {
     last: { weight, reps: last.reps, date: last.date },
     unlock,
     nextWeight: loadable ? weight + step : null,
     stalled: false,
+    capped,
   }
   const lowest = Math.min(...last.reps)
 
   // Three weeks away from a lift: come back a notch lighter and rebuild. Where 10% is
   // less than half a step, the weight stays and only the rep goal eases off.
-  const daysOff = today ? daysBetween(last.date, today) : 0
+  // Time away is from the lift itself, at any reps — a heavy day last week means the
+  // lift is not stale, even if its usual-reps record is a month old.
+  const daysOff = today ? daysBetween(allHistory[0].date, today) : 0
   if (daysOff >= LAYOFF_DAYS && weight > 0) {
     const notches = Math.round((loadOf(exercise, weight, bodyweight) * LAYOFF_DROP) / step)
     const eased = Math.max(0, weight - notches * step)
@@ -291,6 +360,12 @@ export function describe(rec, unit = 'lbs') {
   switch (rec.status) {
     case 'no_data':
       return { tone: 'muted', headline: 'First time — pick a weight that lands in the range with 1-2 reps left', detail: null }
+    case 'estimate':
+      return {
+        tone: 'muted',
+        headline: `Start around ${w(rec.weight)}`,
+        detail: `Estimated from ${w(rec.last.weight)} × ${Math.min(...rec.last.reps)} at your usual reps. Aim for ${rec.goals[0]} a set and adjust if it is off.`,
+      }
     case 'increase':
       return { tone: 'accent', headline: `Add weight — ${w(rec.weight)}`, detail: `Aim for ${rec.goals[0]}+ reps a set. Fewer reps than last time is expected after a jump.` }
     case 'hold':
@@ -309,7 +384,7 @@ export function describe(rec, unit = 'lbs') {
         : `Goal today: ${even ? `${rec.goals[0]} reps a set` : goal}`
       const detail = rec.stalled
         ? `No change in ${STALL_SESSIONS} sessions — take the last set closer to your limit.`
-        : unlockLine
+        : rec.capped ? 'Heaviest available — keep adding reps.' : unlockLine
       return { tone: rec.stalled ? 'warn' : 'muted', headline, detail }
     }
     default:

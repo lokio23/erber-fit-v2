@@ -9,7 +9,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   recommend, exerciseHistory, unlockReps, effortTarget, goalsForWeight,
-  unlockProgress, describe as describeRec,
+  unlockProgress, describe as describeRec, engineOptions,
   DEFAULT_STEP, MAX_UNLOCK_REPS, LAYOFF_DAYS, STALL_SESSIONS,
 } from './progression.js'
 
@@ -24,7 +24,7 @@ const pullup = { id: 'weighted_pullup', name: 'Weighted Pull-Up', sets: 4, repsM
 const legRaise = { id: 'hanging_leg_raise', name: 'Hanging Leg Raise', sets: 3, repsMin: 10, repsMax: 15, isCompound: false }
 const abWheel = { id: 'ab_wheel', name: 'Ab Wheel Rollout', sets: 3, repsMin: 8, repsMax: 12, isCompound: true }
 
-const h = (date, weight, reps, effort = null) => ({ date, weight, reps, effort })
+const h = (date, weight, reps, effort = null, range) => ({ date, weight, reps, effort, range })
 const rec = (exercise, history, opts = {}) => recommend(exercise, history, { bodyweight: BW, today: TODAY, ...opts })
 
 describe('unlockReps — reps every set must reach before the next weight opens', () => {
@@ -117,8 +117,15 @@ describe('exerciseHistory — what was actually done, newest first', () => {
       { exerciseId: 'bench_press', name: 'Barbell Bench Press', sets: [set(165, 8), set(185, 8), set(185, 7), set(185, 7)] },
     ])]
     expect(exerciseHistory(sessions, 'bench_press')).toEqual([
-      { date: '2026-11-10', weight: 185, reps: [8, 7, 7], effort: null },
+      { date: '2026-11-10', weight: 185, reps: [8, 7, 7], effort: null, range: null },
     ])
+  })
+
+  it('records the rep target each session was done under', () => {
+    const sessions = [session('2026-11-27', [
+      { exerciseId: 'lat_pulldown', name: 'Lat Pulldown (wide grip)', targetRepsMin: 10, targetRepsMax: 12, sets: [set(145, 12), set(145, 12)] },
+    ])]
+    expect(exerciseHistory(sessions, 'lat_pulldown')[0].range).toEqual([10, 12])
   })
 
   it('breaks a tie toward the heavier weight', () => {
@@ -134,7 +141,7 @@ describe('exerciseHistory — what was actually done, newest first', () => {
       session('2026-11-10', [{ exerciseId: 'bench_press', sets: [set(185, 8), set(185, 3, false)] }]),
     ]
     expect(exerciseHistory(sessions, 'bench_press')).toEqual([
-      { date: '2026-11-10', weight: 185, reps: [8], effort: null },
+      { date: '2026-11-10', weight: 185, reps: [8], effort: null, range: null },
     ])
   })
 
@@ -527,5 +534,165 @@ describe('describe — the two lines on the exercise card', () => {
   it('returns nothing for nothing', () => {
     expect(describeRec(null)).toBeNull()
     expect(describeRec(rec({ id: 'plank', name: 'Plank', sets: 3, repsMin: 30, repsMax: 60 }, []))).toBeNull()
+  })
+})
+
+// A lift can now be done two ways: at its usual reps, and as a stand-in for a main lift
+// on a heavy day. 145 x 12 says nothing useful about what to load for sets of 7, and a
+// heavy day at 165 x 7 must not read as "too heavy" on the next ordinary day.
+describe('recommend — one lift, two rep targets', () => {
+  const pulldownHeavy = { id: 'lat_pulldown', name: 'Lat Pulldown (wide grip)', sets: 4, repsMin: 6, repsMax: 8, isCompound: true }
+  const pulldownUsual = { ...pulldownHeavy, repsMin: 10, repsMax: 12 }
+  const usual = (date, weight, reps, effort) => h(date, weight, reps, effort, [10, 12])
+  const heavy = (date, weight, reps, effort) => h(date, weight, reps, effort, [6, 8])
+
+  it('estimates a starting weight when the lift has never been done at these reps', () => {
+    // 145 x 12 -> 1RM 203. For 7 reps: 203 / (1 + 7/30) = 164.6 -> 165.
+    // At 165: 30 x (203/165 - 1) = 6.9 -> expect 6.
+    const r = rec(pulldownHeavy, [usual('2026-11-27', 145, [12, 12, 12, 12])], { today: '2026-12-05' })
+    expect(r.status).toBe('estimate')
+    expect(r.weight).toBe(165)
+    expect(r.goals).toEqual([6, 6, 6, 6])
+    expect(r.last).toMatchObject({ weight: 145, reps: [12, 12, 12, 12] })
+  })
+
+  it('rounds the estimate to the nearest step', () => {
+    // Seated cable row 145 x 11 -> 198.2 -> 160.7 for 7 reps -> 160. At 160: 7.2 -> 7.
+    const row = { id: 'seated_cable_row', name: 'Seated Cable Row', sets: 3, repsMin: 6, repsMax: 8, isCompound: true }
+    const r = rec(row, [usual('2026-11-22', 145, [11, 11, 12])], { today: '2026-12-05' })
+    expect(r.weight).toBe(160)
+    expect(r.goals).toEqual([7, 7, 7])
+  })
+
+  it('goes back to the usual-reps record on a usual day, ignoring the heavy one', () => {
+    // 145 x 12 on every set unlocks 150. 203 / 150 -> 10.6 -> aim for 10.
+    const r = rec(pulldownUsual, [
+      heavy('2026-12-03', 165, [7, 7, 7, 7]),
+      usual('2026-11-27', 145, [12, 12, 12, 12]),
+    ], { today: '2026-12-05' })
+    expect(r.status).toBe('increase')
+    expect(r.weight).toBe(150)
+    expect(r.goals).toEqual([10, 10, 10, 10])
+  })
+
+  it('never reads heavy days as "too heavy" for the usual reps', () => {
+    // Two heavy sessions opening at 7, well under the 10-rep floor of the usual range.
+    const r = rec(pulldownUsual, [
+      heavy('2026-12-03', 165, [7, 7, 7, 7]),
+      heavy('2026-11-30', 165, [7, 6, 6, 6]),
+      usual('2026-11-27', 145, [12, 12, 12, 11]),
+    ], { today: '2026-12-05' })
+    expect(r.status).toBe('build')
+    expect(r.weight).toBe(145)
+  })
+
+  it('progresses the heavy day from its own record once it has one', () => {
+    const r = rec(pulldownHeavy, [
+      usual('2026-12-04', 150, [10, 10, 10, 10]),
+      heavy('2026-12-01', 165, [7, 7, 6, 6]),
+    ], { today: '2026-12-05' })
+    expect(r.status).toBe('build')
+    expect(r.weight).toBe(165)
+    expect(r.goals).toEqual([7, 7, 7, 6])
+  })
+
+  it('counts time away from the lift, not from this rep target', () => {
+    // The usual-reps record is 38 days old, but the lift itself was done 2 days ago.
+    const r = rec(pulldownUsual, [
+      heavy('2026-12-03', 165, [7, 7, 7, 7]),
+      usual('2026-10-28', 145, [12, 12, 12, 11]),
+    ], { today: '2026-12-05' })
+    expect(r.status).toBe('build')
+  })
+
+  it('treats rep targets that overlap or meet as the same kind of work', () => {
+    // 8-10 on one day and 10-12 on another: one record, as before.
+    const press = { id: 'seated_db_shoulder_press', name: 'Seated DB Shoulder Press', sets: 3, repsMin: 8, repsMax: 10, isCompound: true }
+    const r = rec(press, [usual('2026-12-01', 40, [11, 11, 11])], { today: '2026-12-05' })
+    expect(r.status).toBe('build')
+    expect(r.weight).toBe(40)
+  })
+
+  it('keeps the record when a rep range is nudged in the program editor', () => {
+    // Calf raise moved from 15-20 to 10-15: the ranges meet at 15.
+    const calf = { id: 'standing_calf_raise', name: 'Standing Calf Raise', sets: 5, repsMin: 10, repsMax: 15 }
+    const r = rec(calf, [h('2026-12-04', 300, [12, 12, 12, 12, 12], null, [15, 20])], { today: '2026-12-05' })
+    expect(r.status).toBe('build')
+    expect(r.weight).toBe(300)
+  })
+
+  it('counts sessions logged before rep targets were recorded', () => {
+    expect(rec(bench, [h('2026-11-10', 185, [8, 8, 7, 7])]).status).toBe('build')
+  })
+
+  it('estimates reps, not weight, for a lift with no load to scale', () => {
+    const wheel = { ...abWheel, repsMin: 15, repsMax: 25 }
+    const r = rec(wheel, [h('2026-12-01', 0, [10, 9, 8], null, [8, 12])], { today: '2026-12-05' })
+    expect(r.status).toBe('estimate')
+    expect(r.weight).toBe(0)
+    expect(r.goals).toEqual([15, 15, 15])
+  })
+
+  it('says where the estimate came from', () => {
+    const d = describeRec(rec(pulldownHeavy, [usual('2026-11-27', 145, [12, 12, 12, 12])], { today: '2026-12-05' }))
+    expect(d.headline).toBe('Start around 165 lbs')
+    expect(d.detail).toBe('Estimated from 145 lbs × 12 at your usual reps. Aim for 6 a set and adjust if it is off.')
+  })
+})
+
+// Dumbbells stop somewhere. Past that, "add 5 lb" is advice nobody can follow, and the
+// lift used to sit still — the Romanian deadlift stayed at 75 for weeks.
+describe('recommend — a weight that cannot go any higher', () => {
+  const dbPress = { id: 'flat_db_press', name: 'Flat Dumbbell Press', sets: 3, repsMin: 8, repsMax: 12, isCompound: true }
+
+  it('adds weight as usual below the limit', () => {
+    expect(rec(dbPress, [h('2026-12-01', 70, [12, 12, 12])], { maxWeight: 75 }).status).toBe('increase')
+  })
+
+  it('keeps adding reps at the limit instead of asking for a heavier dumbbell', () => {
+    const r = rec(dbPress, [h('2026-12-01', 75, [12, 12, 12])], { maxWeight: 75 })
+    expect(r.status).toBe('build')
+    expect(r.weight).toBe(75)
+    expect(r.nextWeight).toBeNull()
+    expect(r.capped).toBe(true)
+    expect(r.goals).toEqual([13, 12, 12])
+    expect(describeRec(r).detail).toBe('Heaviest available — keep adding reps.')
+  })
+
+  it('ignores the limit for a lift already logged above it', () => {
+    // The library tags the hip thrust as a dumbbell lift. At 150 it is not on a 75 lb dumbbell.
+    const thrust = { id: 'hip_thrust', name: 'Hip Thrust (DB or Barbell)', sets: 3, repsMin: 12, repsMax: 15, isCompound: true }
+    const r = rec(thrust, [h('2026-11-30', 150, [15, 15, 15])], { maxWeight: 75 })
+    expect(r.capped).toBe(false)
+    expect(r.status).toBe('increase')
+    expect(r.weight).toBe(155)
+  })
+
+  it('does not estimate above the limit', () => {
+    // Single-arm row 65 x 14 -> 95.3 -> 77.3 for 7 reps, capped at 70. At 70: 10.9 -> top of 6-8.
+    const row = { id: 'single_arm_db_row', name: 'Single-Arm DB Row', sets: 3, repsMin: 6, repsMax: 8, isCompound: true }
+    const r = rec(row, [h('2026-11-27', 65, [14, 14, 14], null, [10, 12])], { today: '2026-12-05', maxWeight: 70 })
+    expect(r.status).toBe('estimate')
+    expect(r.weight).toBe(70)
+    expect(r.goals).toEqual([8, 8, 8])
+  })
+})
+
+describe('engineOptions — one place that turns settings into engine inputs', () => {
+  const settings = { bodyweight: 190, maxDumbbell: 75, weightSteps: { bench_press: 10 } }
+
+  it('applies the dumbbell limit to dumbbell lifts only', () => {
+    expect(engineOptions({ id: 'flat_db_press', name: 'Flat Dumbbell Press' }, settings, TODAY).maxWeight).toBe(75)
+    expect(engineOptions(bench, settings, TODAY).maxWeight).toBe(Infinity)
+    expect(engineOptions(pushdown, settings, TODAY).maxWeight).toBe(Infinity)
+  })
+
+  it('has no limit until one is set', () => {
+    expect(engineOptions({ id: 'flat_db_press', name: 'Flat Dumbbell Press' }, {}, TODAY).maxWeight).toBe(Infinity)
+  })
+
+  it('carries the step, bodyweight and date through', () => {
+    expect(engineOptions(bench, settings, TODAY)).toMatchObject({ step: 10, bodyweight: 190, today: TODAY })
+    expect(engineOptions(curl, settings, TODAY).step).toBe(5)
   })
 })
