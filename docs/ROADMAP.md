@@ -157,6 +157,34 @@ says) and its first replay — the 56 sessions in the 2026-11-13 snapshot, run t
 reps. Nothing was wrong. Three things were worth knowing, and all three need sessions logged
 *on* the new engine to judge, which that snapshot predates.
 
+**Those sessions exist now.** The same day, the live data was read: 15 sessions logged on the
+engine between 14 November and 4 December, 99 lifts with advice to compare against.
+
+- The advised weight was used 64% of the time; 19 lifts went heavier, 17 lighter.
+- At the advised weight the rep goal was **beaten 36 times, met exactly 14, missed 12.** So the
+  worry below — that one-tap logging would make the goal the log — is mostly not what happened.
+  It is what happened on two lifts: Seated DB Shoulder Press rose exactly one rep a session for
+  four sessions, and Cable Lateral Raise is still 15, 15, 15.
+- Identical reps on every set fell from 89% of exercises to 63%.
+- The reps-left tap was used 69 times: "0" forty times, "1-2" twenty-eight, "3+" once.
+- 13 of 15 sessions were logged in full, and the week of 16 November was a complete six-day
+  rotation — 131 sets, chest 21.5 against the 7.8 the November report measured.
+
+- [x] **The hold rule had no exit, and it was pinning the bench.** 165 x 8, 8, 8, 8 with "0 left"
+      on 14 November and again on 1 December, answered with "hold" both times, and due the same
+      answer indefinitely. Fixed: a hold happens once; reaching the target a second time at that
+      weight opens the next one. The rule was also catching the EZ Bar Curl, because the library
+      tags an EZ bar as a barbell — curls and shrugs are now exempt.
+- [ ] **One step a session is too slow when the weight is far off.** Confirmed by behaviour:
+      Leg Extension went 100 to 130 at 20 reps throughout, Standing Calf Raise 190 to 335, Hip
+      Thrust 100 to 150 — all by overriding the advice. See the second item below.
+- [ ] **A lift that cannot practically take the next step never moves.** Weighted Pull-Up has
+      been advised "+5" four sessions running and done at bodyweight 8, 8, 8, 8 each time;
+      Hanging Leg Raise likewise at 20s. The engine has no way to hear "I can't load this".
+- [ ] **A change in how a lift is logged makes one session of advice meaningless.** Walking
+      Lunges went from 90 (the pair) to 45 (one dumbbell, as the card asks); Hack Squat from 525
+      to 385. It corrects itself the session after.
+
 - [ ] **The pace it sets is one rep, on one set, per session.** `8,8,7,7` becomes `8,8,8,7`.
       Against a high unlock number that is slow: Cable Lateral Raise at 15 lb sits at 15, 15, 15
       and unlocks 20 lb at 25 on every set — thirty reps away, so thirty sessions if each goal is
@@ -256,7 +284,7 @@ Ordered by value, not urgency.
       a weight-step choice made with no signal, followed by closing the app before it reconnects,
       is replaced by the stale remote copy on the next launch. Found by reading, not reproduced.
 - [ ] No tests for the React side: the hooks (`useWorkoutSession`, `useSupabaseSync`) and
-      components are untested. The pure logic now is — `npm test`, 152 tests, run before every
+      components are untested. The pure logic now is — `npm test`, run before every
       deploy.
 
 ### Fixed since this list was written

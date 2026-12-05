@@ -83,6 +83,19 @@ describe('effortTarget — how many reps to leave on the last set', () => {
     expect(effortTarget({ id: 'incline_db_press', name: 'Incline Dumbbell Press' }).repsLeft).toBe(1)
   })
 
+  it('leaves 1-2 on a barbell lift that can simply be put down', () => {
+    // A failed curl or shrug goes back to the floor. Nothing is over the body or on the spine.
+    expect(effortTarget(curl).repsLeft).toBe(1)
+    expect(effortTarget({ id: 'reverse_curl', name: 'Reverse Curl (EZ bar)' }).repsLeft).toBe(1)
+    expect(effortTarget({ id: 'barbell_shrug', name: 'Barbell Shrug' }).repsLeft).toBe(1)
+  })
+
+  it('still leaves 2 where the bar is over the body or loads the spine', () => {
+    for (const id of ['incline_barbell_press', 'barbell_squat', 'romanian_deadlift', 'barbell_row', 'standing_ohp', 'ez_bar_skullcrusher']) {
+      expect(effortTarget({ id, name: id }).repsLeft, id).toBe(2)
+    }
+  })
+
   it('does not treat a bodyweight isolation lift as loaded', () => {
     expect(effortTarget(legRaise).repsLeft).toBe(1)
   })
@@ -236,6 +249,56 @@ describe('recommend — holding after an all-out barbell set', () => {
 
   it('moves up as normal when reps were left in hand', () => {
     expect(rec(bench, [h('2026-11-10', 185, [8, 8, 8, 8], 1)]).status).toBe('increase')
+  })
+
+  // The hold used to have no way out. Anyone who honestly tapped "0 left" every time was
+  // held at the same weight for good — the bench sat at 165 x 8,8,8,8 for three weeks.
+  it('holds only once: hitting the target a second time opens the weight, reps in hand or not', () => {
+    // 165 x 8 -> 1RM 209. At 170: 30 x (209/170 - 1) = 6.9 -> aim for 6.
+    const r = rec(bench, [h('2026-11-10', 165, [8, 8, 8, 8], 0), h('2026-11-03', 165, [8, 8, 8, 8], 0)])
+    expect(r.status).toBe('increase')
+    expect(r.weight).toBe(170)
+    expect(r.goals).toEqual([6, 6, 6, 6])
+  })
+
+  it('still counts the first time when a try at a heavier weight came in between', () => {
+    // What was actually logged: 165 x 8s, then a jump to 185 for 5s, then back to 165 x 8s.
+    const r = rec(bench, [
+      h('2026-12-01', 165, [8, 8, 8, 8], 0),
+      h('2026-11-21', 185, [5, 5, 5, 5], 0),
+      h('2026-11-14', 165, [8, 8, 8, 8], 0),
+    ], { today: '2026-12-05' })
+    expect(r.status).toBe('increase')
+    expect(r.weight).toBe(170)
+  })
+
+  it('does not count a session where the target was missed', () => {
+    const r = rec(bench, [h('2026-11-10', 165, [8, 8, 8, 8], 0), h('2026-11-03', 165, [8, 8, 7, 7], 0)])
+    expect(r.status).toBe('hold')
+  })
+
+  it('does not count the target being hit at a different weight', () => {
+    const r = rec(bench, [h('2026-11-10', 165, [8, 8, 8, 8], 0), h('2026-11-03', 160, [8, 8, 8, 8], 0)])
+    expect(r.status).toBe('hold')
+  })
+
+  it('only looks back over the last few sessions', () => {
+    const r = rec(bench, [
+      h('2026-11-12', 165, [8, 8, 8, 8], 0),
+      h('2026-11-08', 165, [8, 8, 7, 7]),
+      h('2026-11-04', 165, [8, 7, 7, 7]),
+      h('2026-10-31', 165, [7, 7, 7, 6]),
+      h('2026-10-27', 165, [8, 8, 8, 8], 0),
+    ])
+    expect(r.status).toBe('hold')
+  })
+
+  it('does not hold a curl or a shrug — a bar that can simply be put down', () => {
+    // Unlock at 60 is 14. 60 x 14 -> 1RM 88. At 65: 30 x (88/65 - 1) = 10.6 -> 10.
+    const r = rec(curl, [h('2026-11-10', 60, [14, 14, 14], 0)])
+    expect(r.status).toBe('increase')
+    expect(r.weight).toBe(65)
+    expect(r.goals).toEqual([10, 10, 10])
   })
 })
 
@@ -439,6 +502,12 @@ describe('describe — the two lines on the exercise card', () => {
     const d = describeRec(rec(legRaise, [h('2026-11-10', 0, [12, 12, 11])]))
     expect(d.detail).toBe('5 lbs unlocks at 15 reps on every set')
     expect(JSON.stringify(d)).not.toContain('0 lbs unlocks')
+  })
+
+  it('tells a held lift exactly what opens the next weight', () => {
+    const d = describeRec(rec(bench, [h('2026-11-10', 185, [8, 8, 8, 8], 0)]))
+    expect(d.headline).toBe('Hold 185 lbs — last time left nothing in the tank')
+    expect(d.detail).toBe('Match 8 · 8 · 8 · 8 once more and 190 lbs opens.')
   })
 
   it('uses the unit it is given', () => {

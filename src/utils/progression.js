@@ -22,6 +22,8 @@ export const MAX_UNLOCK_REPS = 25
 export const LAYOFF_DAYS = 21
 export const LAYOFF_DROP = 0.1
 export const STALL_SESSIONS = 3
+// How many earlier sessions of a lift count toward "already reached this target once".
+export const HOLD_LOOKBACK = 3
 
 const LIBRARY = Object.fromEntries(EXERCISE_LIBRARY.map(e => [e.id, e]))
 const EPS = 1e-9
@@ -45,9 +47,16 @@ function equipmentOf(exercise) {
 // How many reps to leave on the last set. A missed rep on a cable costs nothing; a
 // missed rep under a bar, alone, is the one bench-press risk that does not shrink
 // with lighter weight.
+// Barbell lifts where a failed rep is simply put down: nothing is over the body and
+// nothing is loading the spine. They were being treated like a bench press because the
+// library tags an EZ bar as a barbell, which held the EZ Bar Curl under a rule written
+// for a bar that can pin you. The skullcrusher is deliberately not here — that bar is
+// over the face.
+const PUT_DOWN_PATTERNS = new Set(['elbow_flexion', 'shrug'])
+
 export function effortTarget(exercise) {
   const equipment = equipmentOf(exercise)
-  const underLoad = equipment === 'barbell'
+  const underLoad = (equipment === 'barbell' && !PUT_DOWN_PATTERNS.has(LIBRARY[exercise.id]?.pattern))
     || (equipment === 'bodyweight' && (LIBRARY[exercise.id]?.isCompound ?? exercise.isCompound))
   if (underLoad) return { repsLeft: 2, label: 'Last set: stop with 2 reps left' }
   if (equipment === 'cable' || equipment === 'machine') {
@@ -194,9 +203,18 @@ export function recommend(exercise, history, { step = DEFAULT_STEP, bodyweight =
 
   if (complete && allAtUnlock) {
     // Reached the target with nothing left, on a lift where a miss matters: earn it
-    // once more with a rep or two in hand before the weight moves.
+    // once more before the weight moves. Once, not indefinitely — the hold used to have
+    // no way out, so tapping "0 left" every session pinned a lift for good (the bench
+    // sat at 165 x 8,8,8,8 for three weeks). A target reached twice at this weight is a
+    // weight owned, however the last set felt. An attempt at another weight in between
+    // does not undo the first time.
     if (last.effort === 0 && effortTarget(exercise).repsLeft === 2) {
-      return { ...base, status: 'hold', weight, goals: last.reps.slice(0, sets) }
+      const reachedBefore = history.slice(1, 1 + HOLD_LOOKBACK).some(h => (
+        h.weight === weight && h.reps.length >= neededSets && h.reps.every(r => r >= unlock)
+      ))
+      if (!reachedBefore) {
+        return { ...base, status: 'hold', weight, goals: last.reps.slice(0, sets) }
+      }
     }
     const landing = Math.min(
       predictReps(exercise, weight, lowest, weight + step, bodyweight),
@@ -276,7 +294,7 @@ export function describe(rec, unit = 'lbs') {
     case 'increase':
       return { tone: 'accent', headline: `Add weight — ${w(rec.weight)}`, detail: `Aim for ${rec.goals[0]}+ reps a set. Fewer reps than last time is expected after a jump.` }
     case 'hold':
-      return { tone: 'muted', headline: `Hold ${w(rec.weight)} — last time left nothing in the tank`, detail: `Match ${goal} with 2 reps in hand and the next weight opens.` }
+      return { tone: 'muted', headline: `Hold ${w(rec.weight)} — last time left nothing in the tank`, detail: `Match ${goal} once more and ${w(rec.nextWeight)} opens.` }
     case 'drop':
       return { tone: 'warn', headline: `Drop to ${w(rec.weight)}`, detail: `Two sessions running opened below ${rec.floor} reps. Build back from here.` }
     case 'layoff':
