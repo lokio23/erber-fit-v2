@@ -265,9 +265,6 @@ Ordered by value, not urgency.
 
 ### Known bugs not scheduled above
 
-- [ ] Only one non-ABS workout per calendar day is possible — `startSession` derives the session
-      id from the calendar day, not the chosen workout, and bails if it exists. Worth fixing
-      before anything that encourages re-running a session (see `VARIATION-DESIGN.md`).
 - [ ] Kilograms are broken end to end: every stored weight is lbs, `displayWeight` converts only
       for display, and `logSet` stores whatever is typed without converting back. With KG
       selected, the weight header, the progression engine and `settings.bodyweight` all read and
@@ -308,6 +305,14 @@ Kept short deliberately; the point is that the list above is the live one.
       next launch no longer replays revisions 6 and 7 over what was changed since.
 - [x] A deload lasts seven days at any hour; the end date was a UTC date and ran eight days when
       started in the evening.
+- [x] **The workouts are a cycle, not a week.** The row at the top of the Today tab was the
+      seven weekdays, and each workout belonged to one of them. It is now the six workouts in
+      order plus ABS: any of them can be opened or started on any day, the next in the cycle is
+      marked and shown on opening the app, and "next" is simply whatever follows the last
+      workout actually trained — however many days were missed. The program is still stored
+      under weekday names, which are now only names; see `src/utils/rotation.js`.
+- [x] Two workouts can be done on the same day. The session id came from the calendar day, so a
+      second one could not be started.
 - [x] **"Shoulders" is no longer one muscle on the Progress tab.** It read about 16 sets a week
       and "good" while the side delts were getting 5.7 — most of the number was front delt,
       half-credited from chest pressing. Lifts are now tagged Front Delts or Side Delts, the tab

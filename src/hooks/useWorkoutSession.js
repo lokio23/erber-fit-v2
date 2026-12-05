@@ -4,6 +4,7 @@ import { exerciseDisplayName } from '../data/workouts'
 import { getTodayStr } from '../utils/calculations'
 import { migrateProgram, CURRENT_DEFAULT_PROGRAM } from '../utils/migrateProgram'
 import { swapInSession, swapInProgram } from '../utils/swap'
+import { sessionIdFor } from '../utils/rotation'
 
 const DAY_NAMES = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
 
@@ -59,9 +60,11 @@ export default function useWorkoutSession() {
     const calendarDayKey = getDayKey()
     const sourceDayKey = workoutDayKey || calendarDayKey
     const todayStr = getTodayStr()
-    const sessionKey = sourceDayKey === 'abs' ? 'abs' : calendarDayKey
-    const id = `${todayStr}_${sessionKey}`
+    // One session per workout per day. The id used to come from the calendar day, so a
+    // second workout on the same date could not be started at all.
+    const id = sessionIdFor(todayStr, sourceDayKey)
     const workout = program[sourceDayKey]
+    if (!workout) return
 
     setSessions(prev => {
       if (prev.find(s => s.id === id)) return prev

@@ -240,12 +240,3 @@ export function daysSince(dateStr) {
   const diff = Date.now() - new Date(dateStr + 'T12:00:00').getTime()
   return Math.floor(diff / MS_PER_DAY)
 }
-
-export function getLastSessionForDay(sessions, dayKey) {
-  for (let i = sessions.length - 1; i >= 0; i--) {
-    if (sessions[i].dayKey === dayKey && sessions[i].completedAt) {
-      return sessions[i]
-    }
-  }
-  return null
-}
