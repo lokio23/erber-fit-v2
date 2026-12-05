@@ -149,6 +149,38 @@ they would close *this* gap is an inference, and none of them has been tested in
 
 ---
 
+## Stage 1.7 — What the progression engine does with real history
+
+On 2026-12-04 the engine got its first tests (it passed all of them: it does what Revision 7
+says) and its first replay — the 56 sessions in the 2026-11-13 snapshot, run through
+`recommend` as of the next day. Of 42 lifts, 13 came out ready for more weight and 28 building
+reps. Nothing was wrong. Three things were worth knowing, and all three need sessions logged
+*on* the new engine to judge, which that snapshot predates.
+
+- [ ] **The pace it sets is one rep, on one set, per session.** `8,8,7,7` becomes `8,8,8,7`.
+      Against a high unlock number that is slow: Cable Lateral Raise at 15 lb sits at 15, 15, 15
+      and unlocks 20 lb at 25 on every set — thirty reps away, so thirty sessions if each goal is
+      only just met. Incline DB Curl is fifteen; Rear Delt Fly thirty-nine. The goal is a floor
+      and can be beaten, and the "3+ reps left" tap adds two to every set, so this is the pace
+      of the rule and not a forecast. But the rep rows prefill with the goal and log on one tap,
+      so the easiest thing to log is the goal exactly — and reps were already identical across
+      every set in **71 of 80** straight-weight exercises since October (89%), the pattern the
+      November report read as sets stopping early. Check, once there is data: are goals being
+      met exactly, or beaten? Is the reps-left tap being used at all?
+- [ ] **A weight that has clearly been outgrown still moves one step.** Back Squat was logged at
+      205 x 10, 10, 10 in a 6-8 range. That is an estimated max of 273, good for 8 reps at about
+      215. The engine says 210, aim for 8. Correct by the rule, two or three sessions slow.
+      Possible refinement: jump more than one step when every set clears the unlock number by
+      two or more. No evidence either way; judgement.
+- [ ] **A pure pyramid is read as its top set.** The working weight is the one most sets were
+      done at, heaviest on a tie — and when every set is at a different weight, every weight
+      ties. Cable Crossover on 2026-11-10 was 100 x 14, 140 x 10, 120 x 15; the engine took
+      140 x 10, below the bottom of the 12-15 range, and asked for three sets there. The comment
+      in `workingSets` says a single heavy top set is not yet a weight owned, which is the
+      opposite. Rare — one exercise in 121 since October — but wrong when it happens.
+
+---
+
 ## Stage 2 — Exercise variety
 
 **Designed in detail in [VARIATION-DESIGN.md](VARIATION-DESIGN.md) — read that first.**
@@ -213,8 +245,19 @@ Ordered by value, not urgency.
 - [ ] Fonts have no offline fallback — they come from Google Fonts and the service worker
       deliberately leaves cross-origin requests to the network.
 - [ ] PIN auth derives the password deterministically from the PIN, so 4-digit PINs are enumerable.
-- [ ] No tests. `src/utils/calculations.js` and `src/utils/progression.js` are pure functions and
-      the obvious place to start — `progression.js` now carries most of the app's judgement.
+- [ ] **Sync can overwrite a local correction.** `mergeSessions` keeps the copy with more logged
+      sets; on a tie the incoming one wins. So fixing a rep count, tapping reps-left or swapping
+      an exercise — none of which change the set count — loses to an older remote copy on the
+      next sign-in. Sessions carry no modified time, so there is no right answer without adding
+      one. Held as an `it.fails` test in `substitution.test.js`.
+- [ ] **Program and settings are not merged at all — the remote copy replaces the local one on
+      every launch while signed in** (`useSupabaseSync` runs `setProgram` / `setSettings` straight
+      from the row). Fine when the last upload succeeded. But a program edit, a permanent swap or
+      a weight-step choice made with no signal, followed by closing the app before it reconnects,
+      is replaced by the stale remote copy on the next launch. Found by reading, not reproduced.
+- [ ] No tests for the React side: the hooks (`useWorkoutSession`, `useSupabaseSync`) and
+      components are untested. The pure logic now is — `npm test`, 152 tests, run before every
+      deploy.
 
 ### Fixed since this list was written
 
@@ -227,6 +270,11 @@ Kept short deliberately; the point is that the list above is the live one.
 - [x] Dead `needsOverload` / `isWeightStagnant` call removed from `ExerciseCard`, and the unused
       `isWeightStagnant`, `getLastSessionWeight`, `getLastSessionNotes` and `calcExerciseVolume`
       helpers removed from `calculations.js`.
+- [x] The week streak no longer reads 0 every Monday until the third workout.
+- [x] A fresh program (first launch, Reset Program Schedule) is stamped with its version, so the
+      next launch no longer replays revisions 6 and 7 over what was changed since.
+- [x] A deload lasts seven days at any hour; the end date was a UTC date and ran eight days when
+      started in the evening.
 
 ---
 
