@@ -248,6 +248,29 @@ Kept short deliberately; the point is that the list above is the live one.
   itself a risk to the Supabase project: the workflow stops, the project pauses, sign-in breaks.
   If sign-in breaks, check [`keepalive.yml`](../.github/workflows/keepalive.yml) is still
   enabled before suspecting Supabase.
+- **A green keepalive does not mean sign-in works.** On 2026-12-04 the project needed restoring
+  after three weeks of passing runs. The workflow now checks auth and the PIN-login
+  preconditions as well as PostgREST, because sign-in is what actually breaks.
+- **The organization is at its free-tier cap of two active projects, and four exist.** Checked
+  2026-12-04: `Erber Fit v2` (this one) and `Erber Fit` active; `Makes Sense Supply` and
+  `Sugar Imports` paused. Waking anything therefore competes with this project for a slot,
+  which is the likeliest reason it went down with keepalive still green.
+
+  To see which are awake without opening the dashboard — a paused project's hostname stops
+  resolving:
+
+  ```bash
+  for ref in srfnbnrhybxomwmpwkvb rrcmwguxlbmhnxilvpfl feufuaipchbnsznjrxoi bugtuxjhprrteyfbsuze; do
+    host "$ref.supabase.co" >/dev/null 2>&1 && echo "ACTIVE $ref" || echo "PAUSED $ref"
+  done
+  ```
+- **The `Erber Fit` project (ref `rrcmwguxlbmhnxilvpfl`, created 2026-03-22) is dead weight.**
+  It was the v1 backend, superseded on 2026-11-11 by `dadc30a`. Nothing uses it: this repo
+  never references the ref, and the deployed v1 bundle at `lokio23.github.io/erber-fit/` has
+  zero Supabase references — v1 was localStorage-only, and the project was in fact created six
+  days *after* v1's last push. Pausing it frees the second slot. Pause is dashboard-only
+  (Project Settings → General); the CLI offers only `delete`, which is irreversible, so do not
+  reach for the CLI here.
 
 ## Where the evidence lives
 
