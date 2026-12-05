@@ -3,7 +3,7 @@
 // survive a migration as much as what must change.
 
 import { describe, it, expect } from 'vitest'
-import { migrateProgram } from './migrateProgram'
+import { migrateProgram, CURRENT_DEFAULT_PROGRAM, PROGRAM_VERSION } from './migrateProgram'
 import { DEFAULT_PROGRAM } from '../data/workouts'
 
 const DAYS = ['monday', 'tuesday', 'wednesday', 'friday', 'saturday', 'sunday']
@@ -52,6 +52,34 @@ describe('migrateProgram — leaving things alone', () => {
     for (const day of [...DAYS, 'abs']) {
       expect(migrated[day].exercises, day).toEqual(DEFAULT_PROGRAM[day].exercises)
     }
+  })
+})
+
+describe('a fresh program — first launch, or Reset Program Schedule', () => {
+  it('is stamped with the current version', () => {
+    expect(CURRENT_DEFAULT_PROGRAM._version).toBe(PROGRAM_VERSION)
+    expect(PROGRAM_VERSION).toBe(7)
+  })
+
+  it('is the default program and nothing else', () => {
+    const { _version, ...days } = CURRENT_DEFAULT_PROGRAM
+    expect(days).toEqual(DEFAULT_PROGRAM)
+  })
+
+  it('is left alone by the migration', () => {
+    expect(migrateProgram(CURRENT_DEFAULT_PROGRAM)).toBe(CURRENT_DEFAULT_PROGRAM)
+  })
+
+  // The defect this guards: an unstamped fresh program read as version 0, so the next
+  // launch replayed both revisions over whatever had been changed since the reset.
+  it('keeps what the user changes afterwards, across a reload', () => {
+    const edited = structuredClone(CURRENT_DEFAULT_PROGRAM)
+    setReps(edited.friday, 'bench_press', 4, 6)
+    edited.friday.exercises.push({ id: 'chest_dip', name: 'Chest Dip (weighted)', sets: 2, repsMin: 10, repsMax: 12, restSeconds: 90, isBuiltIn: true, isCompound: true })
+
+    const reloaded = migrateProgram(JSON.parse(JSON.stringify(edited)))
+    expect(find(reloaded.friday, 'bench_press')).toMatchObject({ repsMin: 4, repsMax: 6 })
+    expect(ids(reloaded.friday)).toContain('chest_dip')
   })
 })
 

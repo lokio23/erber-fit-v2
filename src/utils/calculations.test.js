@@ -4,7 +4,7 @@ import {
   calcWeeklyTotalSets, calcWorkoutsThisWeek, calcStreak, isTrained, isProgressStalled,
   isDeloadActive, getDeloadSets, countCompletedSets, countTotalSets, calcSessionVolume,
   getLastSessionSets, getLastSessionForDay, formatRepRange, formatRestTime, displayWeight,
-  daysSince, getTodayStr,
+  daysSince, getTodayStr, getDateStrFromNow,
 } from './calculations'
 import { EXERCISE_LIBRARY } from '../data/workouts'
 
@@ -85,6 +85,21 @@ describe('weeks', () => {
   it('getTodayStr is the local date', () => {
     expect(getTodayStr()).toBe('2026-11-14')
   })
+
+  it('a date seven days out is seven days out, at any hour', () => {
+    // toISOString() gives the UTC date, which west of Greenwich is already tomorrow
+    // in the evening. A deload started at 8:30pm ran eight days. Local dates do not move.
+    for (const hour of [0, 6, 12, 18, 20, 23]) {
+      vi.setSystemTime(new Date(2026, 10, 14, hour, 30, 0))
+      expect(getDateStrFromNow(7), `at ${hour}:30`).toBe('2026-11-21')
+      expect(getDateStrFromNow(0), `at ${hour}:30`).toBe(getTodayStr())
+    }
+  })
+
+  it('counts forward across a month and a year boundary', () => {
+    vi.setSystemTime(new Date(2026, 11, 28, 21, 0, 0))
+    expect(getDateStrFromNow(7)).toBe('2027-01-04')
+  })
 })
 
 describe('calcSetsPerMuscleGroup', () => {
@@ -163,13 +178,20 @@ describe('calcStreak — consecutive weeks with three or more workouts', () => {
     expect(calcStreak([])).toBe(0)
   })
 
-  // KNOWN DEFECT. The loop starts at the current week and breaks on the first week
-  // under three workouts — but the current week is still in progress. So a streak of
-  // any length reads 0 every Monday, and stays 0 until the third workout of the week.
-  // This is written for the behaviour wanted; delete `.fails` once it is fixed.
-  it.fails('does not reset to zero on Monday just because this week has barely started', () => {
+  // The week in progress cannot break a streak, only fail to extend it yet. It used
+  // to: a streak of any length read 0 every Monday until the third workout.
+  it('does not reset to zero on Monday just because this week has barely started', () => {
     at(2026, 11, 16) // Monday. Nothing logged yet this week.
     expect(calcStreak([...week('2026-10-26'), ...week('2026-11-02'), ...week('2026-11-09')])).toBe(3)
+  })
+
+  it('holds through a week in progress with one workout so far', () => {
+    at(2026, 11, 17)
+    expect(calcStreak([...week('2026-11-02'), ...week('2026-11-09'), trained('2026-11-16')])).toBe(2)
+  })
+
+  it('still ends when a finished week fell short, however good this week is', () => {
+    expect(calcStreak([...week('2026-10-26'), trained('2026-11-03'), ...week('2026-11-09')])).toBe(1)
   })
 })
 

@@ -139,9 +139,20 @@ export function formatDate(dateStr) {
   return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
 }
 
+const localDateStr = (d) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
 export function getTodayStr() {
+  return localDateStr(new Date())
+}
+
+// The local date `days` from now. Use this, never toISOString(): that returns the UTC
+// date, which is already tomorrow for anyone west of Greenwich training in the
+// evening. A deload started at 8:30pm was running eight days instead of seven.
+export function getDateStrFromNow(days) {
   const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  d.setDate(d.getDate() + days)
+  return localDateStr(d)
 }
 
 export function calcEstimated1RM(weight, reps) {
@@ -216,7 +227,10 @@ export function calcStreak(sessions) {
   for (let w = 0; w < MAX_STREAK_WEEKS; w++) {
     const trained = getSessionsInWeek(sessions, w).filter(isTrained).length
     if (trained >= STREAK_MIN_WORKOUTS) streak++
-    else break
+    // This week is still in progress, so being short of three so far does not end
+    // the streak — it only fails to add to it yet. Breaking here made a streak of any
+    // length read 0 every Monday, and stay 0 until the third workout of the week.
+    else if (w > 0) break
   }
   return streak
 }

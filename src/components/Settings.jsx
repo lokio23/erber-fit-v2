@@ -2,9 +2,9 @@ import { useRef, useState } from 'react'
 import { Download, Upload, Volume2, VolumeX, Smartphone, Zap, LogOut, Cloud, CloudOff, RefreshCw, WifiOff, RotateCcw } from 'lucide-react'
 import { useWorkout } from '../WorkoutContext'
 import { supabase } from '../lib/supabase'
-import { isDeloadActive, isProgressStalled, getTodayStr, formatDate } from '../utils/calculations'
-import { DEFAULT_PROGRAM } from '../data/workouts'
+import { isDeloadActive, isProgressStalled, getTodayStr, getDateStrFromNow, formatDate } from '../utils/calculations'
 import { mergeSessions } from '../utils/mergeSessions'
+import { migrateProgram, CURRENT_DEFAULT_PROGRAM } from '../utils/migrateProgram'
 import ConfirmDialog from './ConfirmDialog'
 
 export default function Settings() {
@@ -27,7 +27,7 @@ export default function Settings() {
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `erberfit-backup-${new Date().toISOString().split('T')[0]}.json`
+    a.download = `erberfit-backup-${getTodayStr()}.json`
     a.click()
     URL.revokeObjectURL(url)
   }
@@ -47,7 +47,7 @@ export default function Settings() {
           alert('This file doesn\'t contain valid Erber Fit data.')
           return
         }
-        if (hasProgram) setProgram(data.erberfit_program)
+        if (hasProgram) setProgram(migrateProgram(data.erberfit_program))
         if (hasSettings) setSettings(data.erberfit_settings)
         if (hasSessions) {
           // Union with what is already here rather than replacing it. Importing
@@ -294,7 +294,7 @@ export default function Settings() {
           title="RESET SCHEDULE"
           message="This will restore the default Push/Pull/Legs schedule. Your workout history won't be affected."
           confirmLabel="Reset"
-          onConfirm={() => { setProgram(DEFAULT_PROGRAM); setShowResetConfirm(false) }}
+          onConfirm={() => { setProgram(CURRENT_DEFAULT_PROGRAM); setShowResetConfirm(false) }}
           onCancel={() => setShowResetConfirm(false)}
         />
       )}
@@ -305,9 +305,7 @@ export default function Settings() {
           message="All exercises will show half the normal sets for 7 days. This helps your muscles recover and come back stronger."
           confirmLabel="Start Deload"
           onConfirm={() => {
-            const end = new Date()
-            end.setDate(end.getDate() + 7)
-            setSettings(prev => ({ ...prev, deloadActiveUntil: end.toISOString().split('T')[0], lastDeloadDate: getTodayStr() }))
+            setSettings(prev => ({ ...prev, deloadActiveUntil: getDateStrFromNow(7), lastDeloadDate: getTodayStr() }))
             setShowDeloadConfirm(false)
           }}
           onCancel={() => setShowDeloadConfirm(false)}
