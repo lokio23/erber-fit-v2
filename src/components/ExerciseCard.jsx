@@ -7,7 +7,8 @@ import { getSwapOptions } from '../utils/substitution'
 import { getLoadNote } from '../data/loadConventions'
 import { useWorkout } from '../WorkoutContext'
 import { formatRepRange, formatRestTime, findPR, getLastSessionSets, calcEstimated1RM, getTodayStr } from '../utils/calculations'
-import { DEFAULT_STEP, STEP_OPTIONS, recommend, exerciseHistory, goalsForWeight, describe, effortTarget } from '../utils/progression'
+import { DEFAULT_STEP, STEP_OPTIONS, recommend, exerciseHistory, goalsForWeight, describe, effortTarget, engineOptions } from '../utils/progression'
+import { exerciseDisplayName } from '../data/workouts'
 
 let stylesInjected = false
 function injectAnimationStyles() {
@@ -92,13 +93,10 @@ export default function ExerciseCard({ exercise, sessionExercise, sessionId, onS
   // Today's weight and rep goals, from the last session this exercise was logged.
   const rec = useMemo(() => {
     if (readOnly || isWarmup) return null
-    return recommend(
-      { id: exercise.id, name: exercise.name, sets: exercise.sets, repsMin: exercise.repsMin, repsMax: exercise.repsMax, isCompound: exercise.isCompound },
-      exerciseHistory(pastSessions, exercise.id, exercise.name),
-      { step, bodyweight: settings.bodyweight, today: getTodayStr() },
-    )
+    const spec = { id: exercise.id, name: exercise.name, sets: exercise.sets, repsMin: exercise.repsMin, repsMax: exercise.repsMax, isCompound: exercise.isCompound }
+    return recommend(spec, exerciseHistory(pastSessions, exercise.id, exercise.name), engineOptions(spec, settings, getTodayStr()))
   }, [pastSessions, exercise.id, exercise.name, exercise.sets, exercise.repsMin, exercise.repsMax,
-      exercise.isCompound, step, settings.bodyweight, readOnly, isWarmup])
+      exercise.isCompound, settings.weightSteps, settings.bodyweight, settings.maxDumbbell, readOnly, isWarmup])
 
   const advice = useMemo(() => describe(rec, settings.unit), [rec, settings.unit])
   const effort = useMemo(() => (isWarmup ? null : effortTarget(exercise)), [exercise, isWarmup])
@@ -245,6 +243,12 @@ export default function ExerciseCard({ exercise, sessionExercise, sessionId, onS
             <h3 className="font-body text-sm font-semibold text-text leading-tight">
               {exercise.name}
             </h3>
+            {/* A substitute says what it is standing in for, so the card is never a mystery later */}
+            {sessionExercise?.swappedFrom && (
+              <p className="text-[10px] font-mono text-accent/70 mt-0.5">
+                Today only · in place of {exerciseDisplayName(sessionExercise.swappedFrom)}
+              </p>
+            )}
             <p className="text-xs font-mono text-muted mt-1">
               {exercise.sets}×{formatRepRange(exercise.repsMin, exercise.repsMax)}
               {isWarmup ? '' : ` · ${formatRestTime(exercise.restSeconds)} rest`}
@@ -462,7 +466,7 @@ export default function ExerciseCard({ exercise, sessionExercise, sessionId, onS
       )}
 
       {swapOpen && (
-        <SwapSheet exercise={exercise} sessionId={sessionId} onClose={() => setSwapOpen(false)} />
+        <SwapSheet exercise={exercise} sessionExercise={sessionExercise} sessionId={sessionId} onClose={() => setSwapOpen(false)} />
       )}
     </div>
   )

@@ -1,8 +1,9 @@
 import { useCallback } from 'react'
 import useLocalStorage from './useLocalStorage'
-import { DEFAULT_PROGRAM, exerciseDisplayName } from '../data/workouts'
+import { exerciseDisplayName } from '../data/workouts'
 import { getTodayStr } from '../utils/calculations'
 import { migrateProgram, CURRENT_DEFAULT_PROGRAM } from '../utils/migrateProgram'
+import { swapInSession, swapInProgram } from '../utils/swap'
 
 const DAY_NAMES = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
 
@@ -200,52 +201,32 @@ export default function useWorkoutSession() {
     }))
   }, [setSessions])
 
-  // Swap an unlogged exercise for a library alternative. The session entry keeps
-  // the slot's set and rep targets — the swap changes the movement, not the volume
-  // allocation. With permanent, the program day is rewritten too, with tombstones
-  // maintained so a future migration doesn't resurrect the swapped-out default.
-  const swapExercise = useCallback((sessionId, oldExerciseId, libExercise, { permanent = false } = {}) => {
-    // Read the day here — the setSessions updater runs after this handler returns.
-    const workoutKey = sessions.find(s => s.id === sessionId)?.workoutKey ?? null
-    setSessions(prev => prev.map(session => {
-      if (session.id !== sessionId) return session
-      return {
-        ...session,
-        exercises: session.exercises.map(ex => {
-          if (ex.exerciseId !== oldExerciseId || ex.sets.length > 0) return ex
-          return {
-            ...ex,
-            exerciseId: libExercise.id,
-            name: libExercise.name,
-            isCompound: !!libExercise.isCompound,
-            swappedFrom: oldExerciseId,
-          }
-        }),
-      }
-    }))
-    if (!permanent || !workoutKey) return
-    setProgram(prev => {
-      const day = prev[workoutKey]
-      if (!day) return prev
-      const tombstones = day.removedIds || []
-      const wasDefault = (DEFAULT_PROGRAM[workoutKey]?.exercises || []).some(e => e.id === oldExerciseId)
-      return {
+  // Swap an unlogged exercise for a library alternative. The rules live in utils/swap.js.
+  // `mode` is 'slot' (keep the slot's reps) or 'own' (the substitute's usual reps);
+  // `reason` is one of SWAP_REASONS or null. With permanent, the program day is
+  // rewritten too.
+  const swapExercise = useCallback((sessionId, oldExerciseId, libExercise, { permanent = false, mode = 'slot', reason = null } = {}) => {
+    // Read these here — the setSessions updater runs after this handler returns.
+    const session = sessions.find(s => s.id === sessionId)
+    const workoutKey = session?.workoutKey ?? null
+    // The lift this slot holds in the program, however many swaps deep the session is.
+    const slotId = session?.exercises.find(e => e.exerciseId === oldExerciseId)?.swappedFrom ?? oldExerciseId
+
+    setSessions(prev => prev.map(s => (
+      s.id === sessionId ? swapInSession(s, oldExerciseId, libExercise, { mode, reason, permanent }) : s
+    )))
+
+    // Remember the pick, so next time it is one tap from the top of the list.
+    if (libExercise.id !== slotId) {
+      setSettings(prev => ({
         ...prev,
-        [workoutKey]: {
-          ...day,
-          exercises: day.exercises.map(ex => (
-            ex.id === oldExerciseId
-              ? { ...ex, id: libExercise.id, name: libExercise.name, isBuiltIn: true, isCompound: !!libExercise.isCompound }
-              : ex
-          )),
-          removedIds: [
-            ...tombstones.filter(id => id !== libExercise.id),
-            ...(wasDefault && !tombstones.includes(oldExerciseId) ? [oldExerciseId] : []),
-          ],
-        },
-      }
-    })
-  }, [sessions, setSessions, setProgram])
+        swapMemory: { ...(prev.swapMemory || {}), [slotId]: { id: libExercise.id, mode } },
+      }))
+    }
+
+    if (!permanent || !workoutKey) return
+    setProgram(prev => swapInProgram(prev, workoutKey, slotId, libExercise, { mode }))
+  }, [sessions, setSessions, setProgram, setSettings])
 
   const completeSession = useCallback((sessionId) => {
     setSessions(prev => prev.map(session => {

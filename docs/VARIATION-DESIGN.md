@@ -1,7 +1,39 @@
 # Exercise variation & swaps — design notes
 
-**Status:** phases A and B are built (library tagging, `substitution.js`, `SwapSheet`). Phases
-C–E are designed, not built. Pick those up cold from this document.
+**Status:** phases A and B are built (library tagging, `substitution.js`, `SwapSheet`), and so
+is swapping a main lift for the day (below). Phases C–E are designed, not built. Pick those up
+cold from this document.
+
+### Main-lift swaps — built 2026-12-05
+
+The request: *"sometimes I am not feeling a lift due to soreness or something else and I want
+to switch easily."* Decided before the first set, never mid-lift.
+
+- **Main lifts can be swapped for today.** The lock used to refuse outright. But the lock
+  exists to protect progression, and a swap for today does not touch it — the lift comes back
+  at the same weight next time. `locked` now only makes "Replace in program" ask first.
+- **A reason, one optional tap** (`SWAP_REASONS`): *joint feels off* hides barbell lifts and
+  puts machines and cables first; *equipment taken* hides lifts on the same equipment; *sore*
+  and *want a change* leave the list alone, and *sore* preselects the lighter day. The reason
+  is saved on the session exercise as `swapReason` — the injury review said a record like that
+  would be better evidence about risk than anything published.
+- **Two ways to do the substitute** (`swapModes`): *same plan* keeps the slot's reps, so a
+  heavy day stays heavy; *lighter day* uses the substitute's own reps from the library. Sets
+  never change, so a swap cannot shrink the week.
+- **The sheet shows the starting weight before you commit**, from the same engine the card
+  uses. That needed `progression.js` to keep a lift's record separately per rep target — see
+  Revision 8 in `PROGRAM-AUDIT.md`.
+- **The last pick is remembered** per main lift (`settings.swapMemory`) and listed first.
+- **Lifts removed for their risk are never suggested** (`NEVER_SUGGESTED`): the sumo deadlift
+  was being offered as an equivalent to the Romanian deadlift that replaced it.
+- **Smith machine setting.** Where the "barbell" lifts are done on one, the Smith machine squat
+  is the squat, not a substitute for it.
+- **Swapping twice works.** The session entry remembers the original lift and the slot's reps
+  through any number of swaps, and "Put it back" clears every trace. Before, a second swap
+  lost the original and it reappeared as an extra card.
+
+Not built, by decision: swapping after a set is logged (the choice is made before starting),
+and an "easy day" on the same lift without swapping.
 
 **The gate is now clear.** This was parked until real sessions had been logged on the Stage 1
 flow, because that flow was built around an untested estimate of in-gym interaction cost. The
@@ -141,7 +173,8 @@ of the last three:
 
 ### 6. Guardrails
 
-- Compounds `locked` by default, overridable.
+- Compounds `locked` — which since 2026-12-05 guards replacing them in the program, not
+  swapping them for a day.
 - Per-exercise weight memory so returning after weeks resumes where he left off.
 - Churn nudge: if the same slot changes 3 sessions running — *"staying with one lift for a few
   weeks lets you add weight to it."*

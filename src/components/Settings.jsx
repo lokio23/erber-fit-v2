@@ -167,6 +167,35 @@ export default function Settings() {
           </div>
         </SettingCard>
 
+        {/* Gym — what the equipment is, so advice and swaps fit it */}
+        <SettingCard>
+          <div className="flex items-center justify-between">
+            <div className="pr-3">
+              <p className="text-sm font-body font-medium text-text">Smith machine</p>
+              <p className="text-xs font-mono text-muted mt-0.5">My barbell lifts are done on one, so don't offer it as a swap</p>
+            </div>
+            <Toggle checked={!!settings.smithMachine} onChange={v => update('smithMachine', v)} />
+          </div>
+          <div className="flex items-center justify-between mt-3 pt-3 border-t border-border">
+            <div className="pr-3">
+              <p className="text-sm font-body font-medium text-text">Heaviest dumbbell</p>
+              <p className="text-xs font-mono text-muted mt-0.5">At that weight a lift builds reps instead of asking for more load</p>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <input
+                type="number"
+                inputMode="decimal"
+                value={settings.maxDumbbell ?? ''}
+                placeholder="none"
+                aria-label="Heaviest dumbbell"
+                onChange={e => update('maxDumbbell', e.target.value === '' ? null : Math.max(0, Number(e.target.value)))}
+                className="w-16 bg-bg border border-border rounded px-2 py-1.5 text-sm font-mono text-text text-center placeholder:text-muted/40 focus:outline-none focus:border-accent/50"
+              />
+              <span className="text-xs font-mono text-muted">{settings.unit}</span>
+            </div>
+          </div>
+        </SettingCard>
+
         {/* Deload Week */}
         <SettingCard>
           {deloadActive ? (
@@ -329,7 +358,7 @@ function Toggle({ checked, onChange }) {
       role="switch"
       aria-checked={checked}
       onClick={() => onChange(!checked)}
-      className={`relative w-10 h-5.5 rounded-full transition-colors active:opacity-70 ${
+      className={`relative shrink-0 w-10 h-5.5 rounded-full transition-colors active:opacity-70 ${
         checked ? '' : 'bg-border'
       }`}
       style={checked ? { background: 'linear-gradient(to right, #c8dd35, #e8ff47)', boxShadow: '0 0 8px rgba(232,255,71,0.35), inset 0 1px 2px rgba(255,255,255,0.1)' } : undefined}

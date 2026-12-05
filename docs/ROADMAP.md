@@ -178,6 +178,8 @@ engine between 14 November and 4 December, 99 lifts with advice to compare again
 - [ ] **One step a session is too slow when the weight is far off.** Confirmed by behaviour:
       Leg Extension went 100 to 130 at 20 reps throughout, Standing Calf Raise 190 to 335, Hip
       Thrust 100 to 150 — all by overriding the advice. See the second item below.
+- [x] **Dumbbells that max out.** Settings now takes the heaviest dumbbell; at that weight a
+      lift builds reps instead of being told to add load.
 - [ ] **A lift that cannot practically take the next step never moves.** Weighted Pull-Up has
       been advised "+5" four sessions running and done at bodyweight 8, 8, 8, 8 each time;
       Hanging Leg Raise likewise at 20s. The engine has no way to hear "I can't load this".
@@ -235,6 +237,9 @@ Separate session. Depends on the library schema change, which touches every exer
       excluded outright, locked compounds explain themselves. Today-only swaps live on the
       session (which the active workout now renders from); permanent swaps rewrite the
       program day with tombstones.
+- [x] **Main lifts can be swapped for the day** — with a reason, a same-plan or lighter-day
+      choice, a starting weight shown before committing, and the last pick remembered. Built
+      2026-12-05; see the top of [VARIATION-DESIGN.md](VARIATION-DESIGN.md).
 - [ ] **Exercise library screen** — searchable and filterable, with form guide, your history,
       and your PR per exercise. Today those 103 working exercises are only reachable inside the
       program editor's add panel, filtered to the day's muscle groups (which is also why the ABS
@@ -347,6 +352,13 @@ Kept short deliberately; the point is that the list above is the live one.
   days *after* v1's last push. Pausing it frees the second slot. Pause is dashboard-only
   (Project Settings → General); the CLI offers only `delete`, which is irreversible, so do not
   reach for the CLI here.
+
+- **Test in the offline build, never the ordinary one.** `npm run dev:offline` runs with no
+  Supabase client on its own port, so it has no sign-in, no sync and its own storage. On
+  2026-12-05 made-up workouts were seeded into the ordinary dev build, which turned out to be
+  signed in to the real account; they were merged with the real sessions and synced. Nothing
+  was lost, because the merge keeps whichever copy of a session has more sets — which was luck
+  in how the test data was shaped. The reasons are written out in [`.env.offline`](../.env.offline).
 
 ## Where the evidence lives
 
