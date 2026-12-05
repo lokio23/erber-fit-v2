@@ -28,6 +28,10 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
+      # A failing test stops the deploy. The suite covers the progression engine and
+      # the program migration, both of which change what gets trained without
+      # throwing when they are wrong.
+      - run: npm test
       - run: npm run build
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
