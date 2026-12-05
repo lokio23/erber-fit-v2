@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "dev:offline": "vite --mode offline --port 5199 --strictPort"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.99.3",
