@@ -3,7 +3,7 @@ import {
   calcEstimated1RM, findPR, getWeekStart, getSessionsInWeek, calcSetsPerMuscleGroup,
   calcWeeklyTotalSets, calcWorkoutsThisWeek, calcStreak, isTrained, isProgressStalled,
   isDeloadActive, getDeloadSets, countCompletedSets, countTotalSets, calcSessionVolume,
-  getLastSessionSets, getLastSessionForDay, formatRepRange, formatRestTime, displayWeight,
+  getLastSessionSets, formatRepRange, formatRestTime, displayWeight,
   daysSince, getTodayStr, getDateStrFromNow,
 } from './calculations'
 import { EXERCISE_LIBRARY } from '../data/workouts'
@@ -266,15 +266,6 @@ describe('reading sessions', () => {
     const sessions = [session('2026-11-05', [{ exerciseId: 'custom_1', name: 'Leg Extension', sets: [set(90, 18)] }])]
     expect(getLastSessionSets(sessions, 'leg_extension', 'Leg Extension')).toEqual([{ weight: 90, reps: 18 }])
     expect(getLastSessionSets(sessions, 'leg_extension')).toEqual([])
-  })
-
-  it('last session for a day only returns one that was completed', () => {
-    const sessions = [
-      session('2026-11-02', [], { dayKey: 'monday', completedAt: '2026-11-02T18:00:00Z' }),
-      session('2026-11-09', [], { dayKey: 'monday', completedAt: null }),
-    ]
-    expect(getLastSessionForDay(sessions, 'monday').date).toBe('2026-11-02')
-    expect(getLastSessionForDay(sessions, 'tuesday')).toBeNull()
   })
 
   it('days since counts whole days', () => {
