@@ -211,6 +211,36 @@ engine between 14 November and 4 December, 99 lifts with advice to compare again
 
 ---
 
+## Stage 1.8 — The body, not just the bar (December 2026)
+
+The goal changed from gaining to leaning out: 210 lb toward about 190, aiming for 10–12% body
+fat. The training log cannot see any of that, so the Progress tab gained a Body card.
+
+- [x] **Weigh-in, one tap.** Prefilled with the last reading. Current weight is the average of
+      the last seven days, because the scale moves a couple of pounds a day on water alone.
+- [x] **Rate per week**, from a line fitted through the last four weeks, so it reads the same
+      for daily and weekly weigh-ins. Judged against 0.5–1% of bodyweight a week.
+- [x] **A goal**, with progress and the date the current rate gets there.
+- [x] **Tape measures**, monthly. Waist and neck plus height give a rough body-fat estimate,
+      and from it the weight a 10–12% goal works out to — which is how to tell whether the
+      goal weight is the right one.
+- [x] **Which lifts held.** Best session in the last two weeks against the four before. When
+      leaning out, a lift that holds is doing its job, which is the opposite of what the
+      progression engine asks. Scored by average reps at the working weight, so letting reps
+      fall across sets is not read as a lift going down.
+- [x] **One verdict line** combining the two: on pace and lifts holding, or what is off.
+- [x] The body log syncs by merging, entry by entry. Settings as a whole are still replaced by
+      the cloud copy on sign-in; a weigh-in made with no signal must not be lost to that.
+- [ ] **None of this has been reviewed the way the training evidence was.** `PROGRAM-AUDIT.md`
+      and `reports/` cover training for gain. The 0.5–1% band and the tape formula (US Navy
+      circumference method) are widely cited figures taken on trust, and the code says so where
+      they are used. A proper review of leaning out — rate of loss, protein in a deficit,
+      whether to change volume — is the obvious next piece of evidence work.
+- [ ] Not built, by choice: a protein tracker. And not possible from a web app: reading Apple
+      Health directly. An iPhone Shortcut could post weight and sleep to Supabase each morning.
+
+---
+
 ## Stage 2 — Exercise variety
 
 **Designed in detail in [VARIATION-DESIGN.md](VARIATION-DESIGN.md) — read that first.**

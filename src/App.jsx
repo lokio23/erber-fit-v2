@@ -47,7 +47,7 @@ export default function App() {
         {/* Main content */}
         <ErrorBoundary>
         <main className="flex-1 overflow-y-auto pb-20">
-          {activeTab === 'today' && <TodayWorkout onStartTimer={handleStartTimer} />}
+          {activeTab === 'today' && <TodayWorkout onStartTimer={handleStartTimer} onOpenProgress={() => setActiveTab('progress')} />}
           {activeTab === 'history' && <WorkoutHistory />}
           {activeTab === 'progress' && (
             <Suspense fallback={<div className="p-5 text-muted font-mono text-sm">Loading...</div>}>

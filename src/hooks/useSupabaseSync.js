@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { supabase } from '../lib/supabase'
 import { migrateProgram } from '../utils/migrateProgram'
 import { mergeSessions } from '../utils/mergeSessions'
+import { mergeBody } from '../utils/body'
 
 const DEBOUNCE_MS = 2000
 const MAX_SYNC_INTERVAL_MS = 10000
@@ -55,7 +56,15 @@ export default function useSupabaseSync(user, program, setProgram, sessions, set
         if (data.sessions && Array.isArray(data.sessions)) {
           setSessions(local => mergeSessions(local, data.sessions))
         }
-        if (data.settings && Object.keys(data.settings).length > 0) setSettings(data.settings)
+        if (data.settings && Object.keys(data.settings).length > 0) {
+          // Settings are taken from the cloud copy, except the body log, which is merged.
+          // Replacing it would drop a weigh-in made with no signal — and unlike a
+          // preference, a weigh-in cannot be re-entered a week later.
+          setSettings(local => {
+            const body = mergeBody(local?.body, data.settings.body)
+            return body ? { ...data.settings, body } : data.settings
+          })
+        }
 
         hasSynced.current = true
         setSyncStatus('synced')
