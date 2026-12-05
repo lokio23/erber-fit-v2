@@ -8,10 +8,11 @@ import { useWorkout } from '../WorkoutContext'
 import { EXERCISE_LIBRARY } from '../data/workouts'
 import { countCompletedSets, countTotalSets, getWeeksSinceDate, isDeloadActive, getDeloadSets, getTodayStr, getDateStrFromNow, formatDate, daysSince, isProgressStalled } from '../utils/calculations'
 import { rotationKeys, nextWorkoutKey, defaultWorkoutKey, lastSessionOfWorkout } from '../utils/rotation'
+import { daysSinceWeighIn } from '../utils/body'
 
 const ago = (days) => (days <= 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`)
 
-export default function TodayWorkout({ onStartTimer }) {
+export default function TodayWorkout({ onStartTimer, onOpenProgress }) {
   const { program, sessions, settings, setSettings, getTodaysSession, startSession, completeSession, resumeSession, abortSession } = useWorkout()
 
   // The workout on screen. Until one is picked, it is whatever was started today, or
@@ -117,6 +118,9 @@ export default function TodayWorkout({ onStartTimer }) {
     if (onStartTimer) onStartTimer(restSeconds)
   }, [onStartTimer])
 
+  const weighInAge = daysSinceWeighIn(settings.body, todayStr)
+  const weighInDue = weighInAge != null && weighInAge >= 7
+
   if (!workout) return null
 
   // Where this workout stands, in one line above its name.
@@ -202,6 +206,18 @@ export default function TodayWorkout({ onStartTimer }) {
             Start
           </button>
         </div>
+      )}
+
+      {/* A weigh-in a week overdue. Only once the tracker is in use, and only one line:
+          anything louder gets ignored, and then the trend has holes in it. */}
+      {weighInDue && onOpenProgress && (
+        <button
+          onClick={onOpenProgress}
+          className="mx-4 mt-3 w-[calc(100%-2rem)] px-4 py-2.5 rounded-xl bg-card border border-border flex items-center justify-between gap-3 text-left active:opacity-70"
+        >
+          <span className="text-[11px] font-mono text-muted">Weigh-in due — last was {weighInAge} days ago</span>
+          <span className="text-[10px] font-mono text-accent uppercase tracking-wider shrink-0">Log it</span>
+        </button>
       )}
 
       {/* Workout header */}

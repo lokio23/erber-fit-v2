@@ -3,6 +3,7 @@ import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, R
 import { TrendingUp, TrendingDown, Minus, Trophy, Flame, Dumbbell, Target } from 'lucide-react'
 import { useWorkout } from '../WorkoutContext'
 import NextWeights from './NextWeights'
+import BodyTracker from './BodyTracker'
 import { EXERCISE_LIBRARY } from '../data/workouts'
 import { MUSCLE_GROUP_ORDER, bandFor, zoneOf } from '../data/muscleGroups'
 import {
@@ -28,12 +29,20 @@ export default function ProgressCharts() {
 
   if (sessions.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] px-8 text-center">
-        <TrendingUp size={48} className="text-muted/30 mb-6" />
-        <h2 className="font-display text-3xl text-text tracking-wider mb-3">NO DATA YET</h2>
-        <p className="text-sm text-muted leading-relaxed max-w-xs">
-          Log some workouts to see your progress charts and personal records.
-        </p>
+      <div className="pb-6">
+        <div className="px-5 pt-4 pb-3">
+          <h2 className="font-display text-2xl tracking-wider text-text">PROGRESS</h2>
+        </div>
+        <div className="px-4">
+          <BodyTracker />
+        </div>
+        <div className="flex flex-col items-center justify-center min-h-[30vh] px-8 text-center">
+          <TrendingUp size={40} className="text-muted/30 mb-4" />
+          <h2 className="font-display text-2xl text-text tracking-wider mb-2">NO WORKOUTS YET</h2>
+          <p className="text-sm text-muted leading-relaxed max-w-xs">
+            Log some workouts to see your progress charts and personal records.
+          </p>
+        </div>
       </div>
     )
   }
@@ -45,6 +54,7 @@ export default function ProgressCharts() {
       </div>
 
       <div className="px-4 space-y-4">
+        <BodyTracker />
         <WeeklySummary sessions={sessions} />
         <NextWeights />
         <MuscleGroupVolume sessions={sessions} />
