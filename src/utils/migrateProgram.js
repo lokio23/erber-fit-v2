@@ -1,6 +1,13 @@
 import { DEFAULT_PROGRAM, EXERCISE_LIBRARY } from '../data/workouts'
 
-const PROGRAM_VERSION = 7
+export const PROGRAM_VERSION = 7
+
+// The default program, stamped as current. Anything that hands out a fresh program
+// must use this rather than DEFAULT_PROGRAM itself. An unstamped program reads as
+// version 0, so on the next launch both revisions below were replayed over it — and
+// over whatever the user had changed since. After Reset Program Schedule, setting the
+// bench back to 4-6 or re-adding the dip lasted exactly until the app was reopened.
+export const CURRENT_DEFAULT_PROGRAM = { ...DEFAULT_PROGRAM, _version: PROGRAM_VERSION }
 
 // v6 — evidence-based revision of the default program. See docs/PROGRAM-AUDIT.md.
 //

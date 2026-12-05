@@ -43,3 +43,66 @@ jobs:
             echo "::error::Supabase did not answer with 200 — the project may be paused, or public.user_data may be missing (see supabase/schema.sql)."
             exit 1
           fi
+
+      # WHY THIS SECOND CHECK EXISTS
+      # On 2026-12-04 the project needed restoring while every keepalive run for
+      # the preceding three weeks had passed. The step above only proves PostgREST
+      # and Postgres are answering; the symptom both times has been that PIN
+      # SIGN-IN fails, which is GoTrue. A green keepalive therefore said nothing
+      # about the thing that actually breaks.
+      #
+      # Note the apikey header: without it this endpoint returns 401 whatever
+      # state the project is in, so an unkeyed check would fail permanently and
+      # tell you nothing. 200 means up, 502 means still starting.
+      - name: Check auth is up
+        env:
+          SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+
+          code=$(curl -sS -o /tmp/auth -w '%{http_code}' --max-time 30 \
+            "$SUPABASE_URL/auth/v1/health" \
+            -H "apikey: $SUPABASE_ANON_KEY")
+
+          echo "HTTP $code"
+          cat /tmp/auth
+          echo
+
+          if [ "$code" != "200" ]; then
+            echo "::error::Auth did not answer with 200 — PIN sign-in is probably broken even if the database is fine."
+            exit 1
+          fi
+
+      # Sign-in also breaks silently if email confirmation is ever switched back
+      # on, because the app maps a PIN to <pin>@erberfit.app and nobody can
+      # receive mail there — sign-up returns a user with no session and the login
+      # does nothing. supabase/config.toml sets enable_confirmations = false;
+      # this asserts the live project still agrees. mailer_autoconfirm true means
+      # confirmations are off, which is what we want.
+      - name: Check PIN sign-in preconditions still hold
+        env:
+          SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+
+          curl -sS --max-time 30 "$SUPABASE_URL/auth/v1/settings" \
+            -H "apikey: $SUPABASE_ANON_KEY" > /tmp/settings
+          cat /tmp/settings
+          echo
+
+          python3 - <<'PY'
+          import json, sys
+          s = json.load(open('/tmp/settings'))
+          problems = []
+          if not s.get('mailer_autoconfirm'):
+              problems.append('email confirmation is ON — PIN sign-up will return a user with no session (see supabase/config.toml)')
+          if s.get('disable_signup'):
+              problems.append('signup is disabled — a new PIN cannot create an account')
+          if not s.get('external', {}).get('email'):
+              problems.append('the email provider is off — PIN login uses it')
+          for p in problems:
+              print(f'::error::{p}')
+          sys.exit(1 if problems else 0)
+          PY

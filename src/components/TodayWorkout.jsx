@@ -6,7 +6,7 @@ import ConfirmDialog from './ConfirmDialog'
 import NextWeights from './NextWeights'
 import { useWorkout } from '../WorkoutContext'
 import { EXERCISE_LIBRARY } from '../data/workouts'
-import { countCompletedSets, countTotalSets, getWeeksSinceDate, isDeloadActive, getDeloadSets, getTodayStr, formatDate, displayWeight, getLastSessionForDay, isProgressStalled } from '../utils/calculations'
+import { countCompletedSets, countTotalSets, getWeeksSinceDate, isDeloadActive, getDeloadSets, getTodayStr, getDateStrFromNow, formatDate, displayWeight, getLastSessionForDay, isProgressStalled } from '../utils/calculations'
 
 const DAYS = [
   { key: 'monday', short: 'MON' },
@@ -222,9 +222,7 @@ export default function TodayWorkout({ onStartTimer }) {
           </div>
           <button
             onClick={() => {
-              const end = new Date()
-              end.setDate(end.getDate() + 7)
-              setSettings(prev => ({ ...prev, deloadActiveUntil: end.toISOString().split('T')[0], lastDeloadDate: getTodayStr() }))
+              setSettings(prev => ({ ...prev, deloadActiveUntil: getDateStrFromNow(7), lastDeloadDate: getTodayStr() }))
             }}
             className="text-[10px] font-mono text-accent-secondary underline shrink-0"
           >

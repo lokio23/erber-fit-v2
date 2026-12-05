@@ -1,0 +1,17 @@
+# Everything in this folder is personal training data. Nothing here gets committed.
+#
+# WHY THIS FILE EXISTS
+# This repository is PUBLIC. The root .gitignore excludes *.local, which covers
+# snapshots named like user_data-2026-11-14-before-progression.json.local — but
+# Export Data in Settings downloads erberfit-backup-YYYY-MM-DD.json, with no
+# .local suffix. That filename was not ignored, so saving an export here and
+# running `git add -A` would have pushed the whole workout log, and the Supabase
+# user_id with it, to a public repo.
+#
+# Ignoring the directory's contents outright means the filename no longer
+# matters. Drop any export in here and it stays local.
+#
+# The negation keeps this file itself tracked, which is also what makes the
+# empty directory survive a fresh clone — git does not track empty folders.
+*
+!.gitignore

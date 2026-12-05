@@ -13,8 +13,19 @@
 --
 -- Free-tier projects pause after about a week of inactivity. Pausing alone does
 -- not drop tables, so if this happens again, check first whether the project is
--- merely still waking (auth/v1/health returns 502 while starting, 200 once up)
--- before assuming data loss.
+-- merely still waking before assuming data loss. Order to check in:
+--
+--   1. Does the hostname resolve? A paused project goes NXDOMAIN.
+--        host <ref>.supabase.co
+--   2. Is auth up? This endpoint needs the anon key — without one it answers 401
+--      whatever the project's state, which says nothing. With the key, 200 means
+--      up and 502 means still starting.
+--        curl -sI "$URL/auth/v1/health" -H "apikey: $ANON_KEY"
+--   3. Does this table still exist? 200 with an empty array is healthy (RLS
+--      correctly hides every row from an anonymous caller). 404 with PGRST205
+--      is the 2026-09-26 failure, and means re-running this file.
+--        curl -s "$URL/rest/v1/user_data?select=user_id&limit=1" \
+--          -H "apikey: $ANON_KEY" -H "Authorization: Bearer $ANON_KEY"
 --
 -- The app is local-first: localStorage is the working copy and this table is a
 -- backup. A missing table makes sync fail loudly (syncStatus 'error') and does

@@ -24,6 +24,17 @@ Two causes, and both have to be fixed for either to matter:
 Training style that drives the design: **straight sets — the same weight for every set of an
 exercise.**
 
+### Did it work? Yes — as of mid-November
+
+The `backups/` snapshot taken 2026-11-13 holds **56 sessions and 1,008 logged working sets**,
+last logged 2026-11-12 (LEGS A). The eight sessions before that all ran 18–24 sets with
+`completedAt` set. Compare the five-of-25 empty sessions and eight-of-25 `completedAt` above.
+
+The adherence problem this whole roadmap is organised around looks solved. Two caveats worth
+keeping in view: effort is still unrecorded (65 RPE entries across 1,008 sets, and the newer
+`effort` field was unused at snapshot time), and that snapshot predates the progression
+rewrite, so nothing here yet shows how the reps-first engine behaves in a real gym.
+
 ---
 
 ## Stage 1 — The in-gym loop
@@ -85,16 +96,124 @@ Visibly changes every number on the Progress tab. Separate commit so it can be r
 - [ ] **Stretch-position cues in the form guides.** Range of motion at long muscle lengths
       was the largest measured effect in the whole review — calves +15.2% vs +6.7%, biceps
       +8.9% vs +3.4%, hamstrings +14% vs +9% — and it's a cueing change, not a programming
-      one. Form guides currently cover ~20 of ~110 exercises. Highest-value content work
-      in the app.
+      one. Highest-value content work in the app.
+
+      Coverage as it stands: **36 guides against 103 working exercises in the library.** The
+      gap is narrower than that ratio suggests — every exercise in `DEFAULT_PROGRAM` already
+      has a guide *except* the four core movements (`ab_wheel`, `cable_crunch`,
+      `hanging_leg_raise`, `russian_twist`). So this splits into two jobs of very different
+      size:
+
+      - [ ] Add the four missing core guides, and audit the 36 existing ones for an explicit
+            stretch cue. 31 of them already mention a stretch somewhere; the point is to make
+            it a named cue rather than a passing remark.
+      - [ ] The remaining ~67 unprogrammed library exercises only matter once the library
+            screen or the swap sheet surfaces them. Do it after Stage 2's library screen,
+            not before.
+
+---
+
+## Stage 1.6 — The session doesn't fit the hour (from the November reports)
+
+Revision 7 of `PROGRAM-AUDIT.md` took the exercise-selection and progression findings out of
+[`reports/Hypertrophy pump session evidence.md`](../reports/Hypertrophy%20pump%20session%20evidence.md)
+and [`reports/Muscle growth versus injury risk.md`](../reports/Muscle%20growth%20versus%20injury%20risk.md).
+It left the **session-structure** findings on the table. They are the answer to the oldest
+pattern in the log — the last 2–5 sets getting cut — so they belong here and not in the backlog.
+
+- [ ] **Cut the general warm-up to exercise-specific ramp-up sets.** Eight general warm-up sets
+      precede every session and equal more than a third of the working sets actually completed.
+      No warm-up, a specific warm-up, an aerobic one and a combined one all produced the same
+      reps to failure in trained men (Ribeiro 2014), and the time-efficiency review recommends
+      only exercise-specific ramp-ups (Iversen 2021). Worth ~8–10 minutes a session. Caveat
+      the reports state plainly: **no study measured injury or hypertrophy**, so this is an
+      argument from the absence of a performance benefit, not proof that dropping it is free.
+      The app already supports one ramp-up set — `progression.js` allows a lighter set when
+      judging whether the working weight is owned.
+- [ ] **Antagonist supersets as the time lever.** 24 failure sets ran 44.4 min paired vs
+      69.1 min straight, same volume load, no detectable hypertrophy difference (Burke 2024).
+      PPL puts the tested pairs (chest/back, biceps/triceps) on different days, so inside these
+      sessions the available pair is leg curl with leg extension. Needs the superset grouping
+      already in the backlog. Expect RPE roughly +1.
+- [ ] **Drop sets on isolation work.** Three meta-analyses put drop sets equal to straight sets
+      for growth at one-half to one-third of the time. The DB lateral raise already does this as
+      a name string; `technique` as a field (backlog) is what would let it spread to curls,
+      pushdowns and leg extensions.
+- [ ] **Per-session stacking.** Per-session returns flatten near ~11 fractional sets for one
+      muscle. Push B carried 13 direct chest sets and Pull A 10 direct biceps sets at audit
+      time. Revision 7 removed the dip and the DB fly, which helps; worth recomputing from the
+      current program rather than trusting the old figure.
+
+Honest status on all four: the time savings and the equivalences are tested findings, but that
+they would close *this* gap is an inference, and none of them has been tested in combination.
+
+---
+
+## Stage 1.7 — What the progression engine does with real history
+
+On 2026-12-04 the engine got its first tests (it passed all of them: it does what Revision 7
+says) and its first replay — the 56 sessions in the 2026-11-13 snapshot, run through
+`recommend` as of the next day. Of 42 lifts, 13 came out ready for more weight and 28 building
+reps. Nothing was wrong. Three things were worth knowing, and all three need sessions logged
+*on* the new engine to judge, which that snapshot predates.
+
+**Those sessions exist now.** The same day, the live data was read: 15 sessions logged on the
+engine between 14 November and 4 December, 99 lifts with advice to compare against.
+
+- The advised weight was used 64% of the time; 19 lifts went heavier, 17 lighter.
+- At the advised weight the rep goal was **beaten 36 times, met exactly 14, missed 12.** So the
+  worry below — that one-tap logging would make the goal the log — is mostly not what happened.
+  It is what happened on two lifts: Seated DB Shoulder Press rose exactly one rep a session for
+  four sessions, and Cable Lateral Raise is still 15, 15, 15.
+- Identical reps on every set fell from 89% of exercises to 63%.
+- The reps-left tap was used 69 times: "0" forty times, "1-2" twenty-eight, "3+" once.
+- 13 of 15 sessions were logged in full, and the week of 16 November was a complete six-day
+  rotation — 131 sets, chest 21.5 against the 7.8 the November report measured.
+
+- [x] **The hold rule had no exit, and it was pinning the bench.** 165 x 8, 8, 8, 8 with "0 left"
+      on 14 November and again on 1 December, answered with "hold" both times, and due the same
+      answer indefinitely. Fixed: a hold happens once; reaching the target a second time at that
+      weight opens the next one. The rule was also catching the EZ Bar Curl, because the library
+      tags an EZ bar as a barbell — curls and shrugs are now exempt.
+- [ ] **One step a session is too slow when the weight is far off.** Confirmed by behaviour:
+      Leg Extension went 100 to 130 at 20 reps throughout, Standing Calf Raise 190 to 335, Hip
+      Thrust 100 to 150 — all by overriding the advice. See the second item below.
+- [ ] **A lift that cannot practically take the next step never moves.** Weighted Pull-Up has
+      been advised "+5" four sessions running and done at bodyweight 8, 8, 8, 8 each time;
+      Hanging Leg Raise likewise at 20s. The engine has no way to hear "I can't load this".
+- [ ] **A change in how a lift is logged makes one session of advice meaningless.** Walking
+      Lunges went from 90 (the pair) to 45 (one dumbbell, as the card asks); Hack Squat from 525
+      to 385. It corrects itself the session after.
+
+- [ ] **The pace it sets is one rep, on one set, per session.** `8,8,7,7` becomes `8,8,8,7`.
+      Against a high unlock number that is slow: Cable Lateral Raise at 15 lb sits at 15, 15, 15
+      and unlocks 20 lb at 25 on every set — thirty reps away, so thirty sessions if each goal is
+      only just met. Incline DB Curl is fifteen; Rear Delt Fly thirty-nine. The goal is a floor
+      and can be beaten, and the "3+ reps left" tap adds two to every set, so this is the pace
+      of the rule and not a forecast. But the rep rows prefill with the goal and log on one tap,
+      so the easiest thing to log is the goal exactly — and reps were already identical across
+      every set in **71 of 80** straight-weight exercises since October (89%), the pattern the
+      November report read as sets stopping early. Check, once there is data: are goals being
+      met exactly, or beaten? Is the reps-left tap being used at all?
+- [ ] **A weight that has clearly been outgrown still moves one step.** Back Squat was logged at
+      205 x 10, 10, 10 in a 6-8 range. That is an estimated max of 273, good for 8 reps at about
+      215. The engine says 210, aim for 8. Correct by the rule, two or three sessions slow.
+      Possible refinement: jump more than one step when every set clears the unlock number by
+      two or more. No evidence either way; judgement.
+- [ ] **A pure pyramid is read as its top set.** The working weight is the one most sets were
+      done at, heaviest on a tie — and when every set is at a different weight, every weight
+      ties. Cable Crossover on 2026-11-10 was 100 x 14, 140 x 10, 120 x 15; the engine took
+      140 x 10, below the bottom of the 12-15 range, and asked for three sets there. The comment
+      in `workingSets` says a single heavy top set is not yet a weight owned, which is the
+      opposite. Rare — one exercise in 121 since October — but wrong when it happens.
 
 ---
 
 ## Stage 2 — Exercise variety
 
 **Designed in detail in [VARIATION-DESIGN.md](VARIATION-DESIGN.md) — read that first.**
-Deliberately parked until a few real sessions are logged on the Stage 1 flow, since that flow
-was built around an untested estimate of in-gym interaction cost.
+Phases A and B have landed. The old gate on this stage ("log real sessions on the Stage 1 flow
+first") is met — see *Did it work?* above.
 
 Note from the audit: exercise variation produced **no hypertrophy benefit** in two RCTs
 (Baz-Valle 2019; Kassiano 2025) but did improve intrinsic motivation. So this stage is
@@ -117,9 +236,9 @@ Separate session. Depends on the library schema change, which touches every exer
       session (which the active workout now renders from); permanent swaps rewrite the
       program day with tombstones.
 - [ ] **Exercise library screen** — searchable and filterable, with form guide, your history,
-      and your PR per exercise. Today those ~110 exercises are only reachable inside the program
-      editor's add panel, filtered to the day's muscle groups (which is also why the ABS picker
-      comes up empty — nothing is tagged `Core`).
+      and your PR per exercise. Today those 103 working exercises are only reachable inside the
+      program editor's add panel, filtered to the day's muscle groups (which is also why the ABS
+      picker used to come up empty, before `isCore` was added to that filter).
 - [ ] Staleness nudges: "11 sessions of Cable Pushdown — Overhead Extension is 9 weeks stale."
 
 ---
@@ -141,32 +260,99 @@ Ordered by value, not urgency.
 
 ### Known bugs not scheduled above
 
-- [ ] `migrateProgram` re-adds exercises you deleted and mutates the state object in place.
-      Needs deletion tombstones and immutable construction.
 - [ ] Only one non-ABS workout per calendar day is possible — `startSession` derives the session
-      id from the calendar day, not the chosen workout, and bails if it exists.
-- [ ] Kilograms are broken end to end: `SetLogger` shows a converted suggestion beside a raw-lbs
-      last weight, and `logSet` stores whatever is typed without converting back to lbs.
+      id from the calendar day, not the chosen workout, and bails if it exists. Worth fixing
+      before anything that encourages re-running a session (see `VARIATION-DESIGN.md`).
+- [ ] Kilograms are broken end to end: every stored weight is lbs, `displayWeight` converts only
+      for display, and `logSet` stores whatever is typed without converting back. With KG
+      selected, the weight header, the progression engine and `settings.bodyweight` all read and
+      write raw numbers under a `kg` label. Either convert on the way in and out, or drop the
+      toggle — the half-done version is worse than either.
 - [ ] Deload sessions always read "partial" in History (logged sets compared against pre-deload
       `targetSets`), and the History dot ignores `completedAt` entirely.
-- [ ] Dead code: `needsOverload` / `isWeightStagnant` computed at `ExerciseCard.jsx:65`, never rendered.
-- [ ] `getInitialProgram()` runs on every render — it's an argument to `useLocalStorage`, so every
-      render parses the program and writes it back to localStorage.
-- [ ] Service worker precaches `/` and `/index.html` but the app is served from `/erber-fit-v2/`;
-      cache name `erberfit-v1` is never bumped; fonts have no offline fallback.
+- [ ] Fonts have no offline fallback — they come from Google Fonts and the service worker
+      deliberately leaves cross-origin requests to the network.
 - [ ] PIN auth derives the password deterministically from the PIN, so 4-digit PINs are enumerable.
-- [ ] No tests. `src/utils/calculations.js` is pure functions and the obvious place to start.
+- [ ] **Sync can overwrite a local correction.** `mergeSessions` keeps the copy with more logged
+      sets; on a tie the incoming one wins. So fixing a rep count, tapping reps-left or swapping
+      an exercise — none of which change the set count — loses to an older remote copy on the
+      next sign-in. Sessions carry no modified time, so there is no right answer without adding
+      one. Held as an `it.fails` test in `substitution.test.js`.
+- [ ] **Program and settings are not merged at all — the remote copy replaces the local one on
+      every launch while signed in** (`useSupabaseSync` runs `setProgram` / `setSettings` straight
+      from the row). Fine when the last upload succeeded. But a program edit, a permanent swap or
+      a weight-step choice made with no signal, followed by closing the app before it reconnects,
+      is replaced by the stale remote copy on the next launch. Found by reading, not reproduced.
+- [ ] No tests for the React side: the hooks (`useWorkoutSession`, `useSupabaseSync`) and
+      components are untested. The pure logic now is — `npm test`, run before every
+      deploy.
+
+### Fixed since this list was written
+
+Kept short deliberately; the point is that the list above is the live one.
+
+- [x] `migrateProgram` is immutable and keeps per-day `removedIds` tombstones.
+- [x] `getInitialProgram()` no longer runs per render — `useLocalStorage` takes a `transform`.
+- [x] Service worker uses scope-relative paths, bumped `CACHE_NAME` to `erberfit-v2`, and is
+      network-first for the app shell so a deploy is picked up on next launch.
+- [x] Dead `needsOverload` / `isWeightStagnant` call removed from `ExerciseCard`, and the unused
+      `isWeightStagnant`, `getLastSessionWeight`, `getLastSessionNotes` and `calcExerciseVolume`
+      helpers removed from `calculations.js`.
+- [x] The week streak no longer reads 0 every Monday until the third workout.
+- [x] A fresh program (first launch, Reset Program Schedule) is stamped with its version, so the
+      next launch no longer replays revisions 6 and 7 over what was changed since.
+- [x] A deload lasts seven days at any hour; the end date was a UTC date and ran eight days when
+      started in the evening.
 
 ---
 
 ## Operations
 
-- **Supabase free tier pauses after ~1 week idle.** Resuming takes a few minutes;
-  `auth/v1/health` returns 502 while starting and 200 once up. Sync shows an error
-  state until then, and local data is never overwritten.
+- **Supabase free tier pauses after ~1 week idle.** Resuming takes a few minutes. Sync shows an
+  error state until then, and local data is never overwritten. The three-step check — does the
+  host resolve, is auth up, does `user_data` still exist — is written out at the top of
+  [`supabase/schema.sql`](../supabase/schema.sql). Note `auth/v1/health` needs the anon key;
+  without it you get 401 regardless of state, which tells you nothing.
 - **Schema lives in [`supabase/schema.sql`](../supabase/schema.sql).** It is idempotent —
   run it in the Supabase SQL editor to recreate `user_data` and its RLS policies.
   On 2026-09-26 the table was found missing after a long pause and there was no
   schema in version control to restore from; that gap is now closed.
 - **The app is local-first.** localStorage is the working copy; Supabase is backup.
   Export Data in Settings is the fastest way to take a snapshot off the device.
+- **The keepalive workflow has its own expiry.** GitHub disables scheduled workflows after
+  60 days with no repo commits, and emails the owner first. So a quiet stretch in the repo is
+  itself a risk to the Supabase project: the workflow stops, the project pauses, sign-in breaks.
+  If sign-in breaks, check [`keepalive.yml`](../.github/workflows/keepalive.yml) is still
+  enabled before suspecting Supabase.
+- **A green keepalive does not mean sign-in works.** On 2026-12-04 the project needed restoring
+  after three weeks of passing runs. The workflow now checks auth and the PIN-login
+  preconditions as well as PostgREST, because sign-in is what actually breaks.
+- **The organization is at its free-tier cap of two active projects, and four exist.** Checked
+  2026-12-04: `Erber Fit v2` (this one) and `Erber Fit` active; `Makes Sense Supply` and
+  `Sugar Imports` paused. Waking anything therefore competes with this project for a slot,
+  which is the likeliest reason it went down with keepalive still green.
+
+  To see which are awake without opening the dashboard — a paused project's hostname stops
+  resolving:
+
+  ```bash
+  for ref in srfnbnrhybxomwmpwkvb rrcmwguxlbmhnxilvpfl feufuaipchbnsznjrxoi bugtuxjhprrteyfbsuze; do
+    host "$ref.supabase.co" >/dev/null 2>&1 && echo "ACTIVE $ref" || echo "PAUSED $ref"
+  done
+  ```
+- **The `Erber Fit` project (ref `rrcmwguxlbmhnxilvpfl`, created 2026-03-22) is dead weight.**
+  It was the v1 backend, superseded on 2026-11-11 by `dadc30a`. Nothing uses it: this repo
+  never references the ref, and the deployed v1 bundle at `lokio23.github.io/erber-fit/` has
+  zero Supabase references — v1 was localStorage-only, and the project was in fact created six
+  days *after* v1's last push. Pausing it frees the second slot. Pause is dashboard-only
+  (Project Settings → General); the CLI offers only `delete`, which is irreversible, so do not
+  reach for the CLI here.
+
+## Where the evidence lives
+
+- [`docs/PROGRAM-AUDIT.md`](PROGRAM-AUDIT.md) — the audit, and the consolidated change list.
+  Revision 7 at the end is the current state.
+- `reports/` — two synthesised evidence reviews written November 2026. Revision 7 and the
+  header comment in `src/utils/progression.js` both cite these by path.
+- `research_notes/` — the per-question notes behind those reports, each with Takeaway,
+  Cited Findings, Inferences and Gaps. Read the Gaps sections before trusting a number.

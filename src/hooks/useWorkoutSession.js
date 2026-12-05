@@ -2,7 +2,7 @@ import { useCallback } from 'react'
 import useLocalStorage from './useLocalStorage'
 import { DEFAULT_PROGRAM, exerciseDisplayName } from '../data/workouts'
 import { getTodayStr } from '../utils/calculations'
-import { migrateProgram } from '../utils/migrateProgram'
+import { migrateProgram, CURRENT_DEFAULT_PROGRAM } from '../utils/migrateProgram'
 
 const DAY_NAMES = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
 
@@ -21,7 +21,7 @@ function withAutoCompletion(session) {
 export default function useWorkoutSession() {
   // migrateProgram runs once on the stored value rather than on every render, which is
   // what the old getInitialProgram() argument did.
-  const [program, setProgram] = useLocalStorage('erberfit_program', DEFAULT_PROGRAM, migrateProgram)
+  const [program, setProgram] = useLocalStorage('erberfit_program', CURRENT_DEFAULT_PROGRAM, migrateProgram)
   const [sessions, setSessions] = useLocalStorage('erberfit_sessions', [])
   const [settings, setSettings] = useLocalStorage('erberfit_settings', {
     unit: 'lbs',

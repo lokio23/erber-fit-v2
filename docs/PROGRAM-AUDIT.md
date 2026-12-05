@@ -546,7 +546,7 @@ periods, warm-ups, the six-day split.
 | Reps move first; load moves only once every set reaches the unlock number | Rep and load progression grow muscle equally (Plotkin 2022; Chaves 2024 [RCT]) |
 | Steps are 5 lb, or 10 lb per exercise — never 2.5 | What the equipment allows |
 | The unlock number rises with the size of the jump, capped at 25 reps | Growth is equal from ~8 to 30 reps near failure [MA]; Epley estimate, self-correcting [MODEL] |
-| Last-set target by equipment: 2 left on barbells and loaded bodyweight lifts, 1–2 on dumbbells, 0–1 on machines and cables | 1–2 RIR grows as much as failure (Refalo 2024 [RCT]); where to spend the risk is reasoning, not trial evidence [⚠] |
-| Optional "reps left" tap: 3+ adds two reps to every goal; 0 on a barbell lift holds the weight | [MODEL] |
+| Last-set target by equipment: 2 left on barbells and loaded bodyweight lifts, 1–2 on dumbbells, 0–1 on machines and cables. Barbell curls and shrugs count as dumbbells here — a failed rep is put down, not caught | 1–2 RIR grows as much as failure (Refalo 2024 [RCT]); where to spend the risk is reasoning, not trial evidence [⚠] |
+| Optional "reps left" tap: 3+ adds two reps to every goal; 0 on a barbell lift holds the weight **once** — reaching the target a second time at that weight opens the next one regardless | [MODEL]. The once-only limit was added 2026-12-04 after the hold pinned the bench at 165 × 8,8,8,8 for three weeks |
 | Opened below the floor two sessions running → drop one step; 3+ weeks off a lift → 10% lighter; no more reps in three sessions → flagged | [MODEL] — no study sets these numbers |
 | One lighter ramp-up set is allowed when judging whether the working weight is owned | Matches how sets are actually logged |

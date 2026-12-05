@@ -23,12 +23,6 @@ export function calcSessionVolume(session) {
   }, 0)
 }
 
-export function calcExerciseVolume(exercise) {
-  return exercise.sets
-    .filter(s => s.completed)
-    .reduce((sum, s) => sum + s.weight * s.reps, 0)
-}
-
 export function countCompletedSets(session) {
   return (session.exercises || []).reduce((total, ex) => {
     return total + ex.sets.filter(s => s.completed).length
@@ -59,34 +53,6 @@ export function findPR(sessions, exerciseId) {
     }
   }
   return best
-}
-
-export function isWeightStagnant(sessions, exerciseId) {
-  const recent = sessions
-    .filter(s => s.exercises.some(e => e.exerciseId === exerciseId))
-    .slice(-2)
-
-  if (recent.length < 2) return false
-
-  const getMaxWeight = (session) => {
-    const ex = session.exercises.find(e => e.exerciseId === exerciseId)
-    if (!ex) return 0
-    return Math.max(...ex.sets.filter(s => s.completed).map(s => s.weight), 0)
-  }
-
-  return getMaxWeight(recent[0]) === getMaxWeight(recent[1]) && getMaxWeight(recent[0]) > 0
-}
-
-export function getLastSessionWeight(sessions, exerciseId) {
-  for (let i = sessions.length - 1; i >= 0; i--) {
-    const ex = sessions[i].exercises.find(e => e.exerciseId === exerciseId)
-    if (!ex) continue
-    const completedSets = ex.sets.filter(s => s.completed)
-    if (completedSets.length > 0) {
-      return completedSets[0].weight
-    }
-  }
-  return null
 }
 
 export function getLastSessionSets(sessions, exerciseId, exerciseName) {
@@ -173,9 +139,20 @@ export function formatDate(dateStr) {
   return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
 }
 
+const localDateStr = (d) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
 export function getTodayStr() {
+  return localDateStr(new Date())
+}
+
+// The local date `days` from now. Use this, never toISOString(): that returns the UTC
+// date, which is already tomorrow for anyone west of Greenwich training in the
+// evening. A deload started at 8:30pm was running eight days instead of seven.
+export function getDateStrFromNow(days) {
   const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  d.setDate(d.getDate() + days)
+  return localDateStr(d)
 }
 
 export function calcEstimated1RM(weight, reps) {
@@ -250,7 +227,10 @@ export function calcStreak(sessions) {
   for (let w = 0; w < MAX_STREAK_WEEKS; w++) {
     const trained = getSessionsInWeek(sessions, w).filter(isTrained).length
     if (trained >= STREAK_MIN_WORKOUTS) streak++
-    else break
+    // This week is still in progress, so being short of three so far does not end
+    // the streak — it only fails to add to it yet. Breaking here made a streak of any
+    // length read 0 every Monday, and stay 0 until the third workout of the week.
+    else if (w > 0) break
   }
   return streak
 }
@@ -266,16 +246,6 @@ export function getLastSessionForDay(sessions, dayKey) {
     if (sessions[i].dayKey === dayKey && sessions[i].completedAt) {
       return sessions[i]
     }
-  }
-  return null
-}
-
-export function getLastSessionNotes(sessions, exerciseId, exerciseName) {
-  for (let i = sessions.length - 1; i >= 0; i--) {
-    const allEx = [...(sessions[i].exercises || []), ...(sessions[i].warmupExercises || [])]
-    const ex = allEx.find(e => e.exerciseId === exerciseId)
-      || (exerciseName && allEx.find(e => e.name === exerciseName))
-    if (ex?.notes) return ex.notes
   }
   return null
 }
