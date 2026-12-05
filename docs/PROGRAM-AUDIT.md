@@ -550,3 +550,16 @@ periods, warm-ups, the six-day split.
 | Optional "reps left" tap: 3+ adds two reps to every goal; 0 on a barbell lift holds the weight **once** — reaching the target a second time at that weight opens the next one regardless | [MODEL]. The once-only limit was added 2026-12-04 after the hold pinned the bench at 165 × 8,8,8,8 for three weeks |
 | Opened below the floor two sessions running → drop one step; 3+ weeks off a lift → 10% lighter; no more reps in three sessions → flagged | [MODEL] — no study sets these numbers |
 | One lighter ramp-up set is allowed when judging whether the working weight is owned | Matches how sets are actually logged |
+
+## Revision 8 — one lift, two rep targets, December 2026
+
+No change to the program. Two changes to how `progression.js` reads the log, both needed before
+a main lift could be swapped for a stand-in.
+
+| Rule | Basis |
+|---|---|
+| A lift's record is kept per rep target. Sessions done at other reps never count toward the build, drop, hold or stall rules | The stand-ins for the main lifts already sit in the program at higher reps (lat pulldown 10-12, seated cable row 10-12). Without this a heavy-day swap started from 145 × 12, and the heavy day then read as "too heavy" on the next ordinary one |
+| Targets that overlap or meet count as the same (8-10 and 10-12; 15-20 and 10-15) | So two days at neighbouring reps share a record, and nudging a range in the editor keeps it. [⚠ judgement] |
+| With no record at these reps, the starting weight is estimated from the latest session at any reps | Epley, the same arithmetic a weight jump uses. Poor across a large change in reps, so it is labelled an estimate and corrected by the first session [MODEL] |
+| Time away is counted from the lift itself, at any reps | A heavy day last week means the lift is not stale |
+| At the heaviest dumbbell available, a lift keeps adding reps rather than being told to add load | Growth is equal from about 8 to 30 reps near failure [MA], so reps are a real way forward. Ignored for a lift already logged above the limit |

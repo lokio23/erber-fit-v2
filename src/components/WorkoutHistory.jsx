@@ -123,6 +123,9 @@ function SessionRow({ session, expanded, onToggle, unit }) {
             <div key={ex.exerciseId}>
               <p className="text-xs font-body font-medium text-text mb-1">
                 {exerciseDisplayName(ex.exerciseId, ex.name)}
+                {ex.swappedFrom && (
+                  <span className="font-mono font-normal text-[10px] text-muted/60"> · in place of {exerciseDisplayName(ex.swappedFrom)}</span>
+                )}
               </p>
               <div className="space-y-0.5">
                 {ex.sets.map((set, i) => (

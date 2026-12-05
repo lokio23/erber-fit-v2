@@ -3,14 +3,14 @@
 // that line across the whole library rather than for a few hand-picked examples.
 
 import { describe, it, expect } from 'vitest'
-import { getSwapOptions } from './substitution'
+import { getSwapOptions, SWAP_REASONS } from './substitution'
 import { mergeSessions, loggedSetCount } from './mergeSessions'
 import { EXERCISE_LIBRARY } from '../data/workouts'
 
 const working = EXERCISE_LIBRARY.filter(e => !e.isWarmup)
 const byId = Object.fromEntries(working.map(e => [e.id, e]))
 const offered = (id) => {
-  const o = getSwapOptions(id, [], { includeLocked: true })
+  const o = getSwapOptions(id, [])
   return o ? [...o.equivalent, ...o.shiftsEmphasis].map(e => e.id) : []
 }
 
@@ -35,7 +35,7 @@ describe('getSwapOptions — known downgrades are never offered', () => {
 describe('getSwapOptions — what counts as equivalent, across the whole library', () => {
   it('an equivalent always shares the pattern, a primary muscle and the length position', () => {
     for (const current of working) {
-      const options = getSwapOptions(current.id, [], { includeLocked: true })
+      const options = getSwapOptions(current.id, [])
       if (!options) continue
       for (const option of options.equivalent) {
         const where = `${current.id} -> ${option.id}`
@@ -48,7 +48,7 @@ describe('getSwapOptions — what counts as equivalent, across the whole library
 
   it('a shift in emphasis keeps the pattern and a primary muscle, and says what differs', () => {
     for (const current of working) {
-      const options = getSwapOptions(current.id, [], { includeLocked: true })
+      const options = getSwapOptions(current.id, [])
       if (!options) continue
       for (const option of options.shiftsEmphasis) {
         const where = `${current.id} -> ${option.id}`
@@ -61,7 +61,7 @@ describe('getSwapOptions — what counts as equivalent, across the whole library
 
   it('never offers an exercise as its own substitute, or a warm-up, or too many to choose from', () => {
     for (const current of working) {
-      const options = getSwapOptions(current.id, [], { includeLocked: true })
+      const options = getSwapOptions(current.id, [])
       if (!options) continue
       const all = [...options.equivalent, ...options.shiftsEmphasis]
       expect(all.map(o => o.id), current.id).not.toContain(current.id)
@@ -77,22 +77,23 @@ describe('getSwapOptions — what counts as equivalent, across the whole library
   })
 
   it('explains every pattern it can offer', () => {
-    const silent = working.filter(e => !getSwapOptions(e.id, [], { includeLocked: true })?.why)
+    const silent = working.filter(e => !getSwapOptions(e.id, [])?.why)
     expect(silent.map(e => e.id)).toEqual([])
   })
 })
 
-describe('getSwapOptions — locked lifts and unknown ones', () => {
-  it('will not offer a swap for a main compound, and says why instead', () => {
+describe('getSwapOptions — main lifts', () => {
+  it('offers substitutes for a main lift, and flags it so a permanent swap can be guarded', () => {
+    // It used to refuse outright. But a swap for today leaves the lift's record untouched —
+    // only replacing it in the program resets anything, and that is what `locked` now guards.
     const options = getSwapOptions('bench_press', [])
     expect(options.locked).toBe(true)
-    expect(options.equivalent).toEqual([])
-    expect(options.shiftsEmphasis).toEqual([])
+    expect(options.equivalent.map(o => o.id)).toContain('flat_db_press')
     expect(options.why).toBeTruthy()
   })
 
-  it('offers them when asked to look past the lock', () => {
-    expect(offered('bench_press')).toContain('flat_db_press')
+  it('does not flag an accessory', () => {
+    expect(getSwapOptions('leg_extension', []).locked).toBe(false)
   })
 
   it('has nothing for a custom exercise', () => {
@@ -103,6 +104,81 @@ describe('getSwapOptions — locked lifts and unknown ones', () => {
     const locked = working.filter(e => e.locked)
     expect(locked.every(e => e.isCompound)).toBe(true)
     expect(byId.leg_extension.locked).toBeFalsy()
+  })
+})
+
+describe('getSwapOptions — lifts removed for their risk never come back as a suggestion', () => {
+  it('never offers the sumo deadlift, from anything', () => {
+    // Revision 7 took it out: no growth trial behind it, and deadlifts from the floor lead the
+    // lower-body injury data. It was being offered as an "equivalent" to the Romanian deadlift.
+    for (const current of working) {
+      expect(offered(current.id), current.id).not.toContain('sumo_deadlift')
+    }
+  })
+
+  it('never offers the weighted dip, from anything', () => {
+    for (const current of working) {
+      expect(offered(current.id), current.id).not.toContain('chest_dip')
+    }
+  })
+
+  it('still lets you swap away from one', () => {
+    expect(offered('sumo_deadlift')).toContain('romanian_deadlift')
+  })
+})
+
+describe('getSwapOptions — the reason for swapping changes what is offered', () => {
+  const ids = (id, opts) => { const o = getSwapOptions(id, [], opts); return [...o.equivalent, ...o.shiftsEmphasis].map(e => e.id) }
+
+  it('names four reasons', () => {
+    expect(SWAP_REASONS.map(r => r.id)).toEqual(['sore', 'joint', 'taken', 'change'])
+  })
+
+  it('hides barbell lifts when a joint feels off', () => {
+    // Bench: the decline bench and floor press are barbell lifts.
+    expect(ids('bench_press')).toContain('decline_bench_press')
+    const joint = ids('bench_press', { reason: 'joint' })
+    expect(joint.every(id => byId[id].equipment !== 'barbell')).toBe(true)
+    expect(joint).toContain('flat_db_press')
+    expect(joint).toContain('machine_chest_press')
+  })
+
+  it('puts machines and cables ahead of everything else when a joint feels off', () => {
+    const first = getSwapOptions('barbell_row', [], { reason: 'joint' }).equivalent[0]
+    expect(['machine', 'cable']).toContain(first.equipment)
+  })
+
+  it('hides lifts on the same equipment when the equipment is taken', () => {
+    const taken = ids('bench_press', { reason: 'taken' })
+    expect(taken.every(id => byId[id].equipment !== 'barbell')).toBe(true)
+    // Lat pulldown is a cable lift: the neutral-grip pulldown is on the same station.
+    expect(ids('lat_pulldown', { reason: 'taken' })).not.toContain('neutral_grip_pulldown')
+  })
+
+  it('changes nothing for soreness or wanting a change', () => {
+    expect(ids('bench_press', { reason: 'sore' })).toEqual(ids('bench_press'))
+    expect(ids('bench_press', { reason: 'change' })).toEqual(ids('bench_press'))
+  })
+
+  it('says how many options a reason hid', () => {
+    expect(getSwapOptions('bench_press', [], { reason: 'joint' }).hiddenByReason).toBeGreaterThan(0)
+    expect(getSwapOptions('bench_press', []).hiddenByReason).toBe(0)
+  })
+
+  it('never lets a reason bring back a downgrade', () => {
+    for (const reason of SWAP_REASONS.map(r => r.id)) {
+      expect(ids('leg_extension', { reason }), reason).not.toContain('leg_press')
+      expect(ids('romanian_deadlift', { reason }), reason).not.toContain('sumo_deadlift')
+    }
+  })
+})
+
+describe('getSwapOptions — a gym where the barbell lifts are on a Smith machine', () => {
+  it('does not offer the Smith machine squat as a substitute for the squat', () => {
+    // There, "Barbell Back Squat" already is the Smith machine squat.
+    expect(offered('barbell_squat')).toContain('smith_squat')
+    const o = getSwapOptions('barbell_squat', [], { smithMachine: true })
+    expect([...o.equivalent, ...o.shiftsEmphasis].map(e => e.id)).not.toContain('smith_squat')
   })
 })
 
@@ -119,6 +195,22 @@ describe('getSwapOptions — ordering', () => {
     expect(warm[0].id).toBe('reverse_curl')
     expect(warm[0].neverTried).toBe(false)
     expect(warm[0].lastSets).toEqual([{ weight: 40, reps: 12 }])
+  })
+})
+
+describe('getSwapOptions — remembering the last pick', () => {
+  it('puts the substitute used last time first, and marks it', () => {
+    const cold = getSwapOptions('bench_press', []).equivalent
+    expect(cold[0].id).not.toBe('push_up')
+    const warm = getSwapOptions('bench_press', [], { rememberedId: 'push_up' }).equivalent
+    expect(warm[0].id).toBe('push_up')
+    expect(warm[0].remembered).toBe(true)
+    expect(warm.filter(o => o.remembered)).toHaveLength(1)
+  })
+
+  it('does not bring back a remembered pick the reason rules out', () => {
+    const o = getSwapOptions('bench_press', [], { rememberedId: 'decline_bench_press', reason: 'joint' })
+    expect(o.equivalent.map(e => e.id)).not.toContain('decline_bench_press')
   })
 })
 

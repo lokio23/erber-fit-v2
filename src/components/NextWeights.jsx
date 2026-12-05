@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { ArrowUp } from 'lucide-react'
 import { useWorkout } from '../WorkoutContext'
 import { getTodayStr } from '../utils/calculations'
-import { DEFAULT_STEP, recommend, exerciseHistory, describe, unlockProgress } from '../utils/progression'
+import { recommend, exerciseHistory, describe, unlockProgress, engineOptions } from '../utils/progression'
 
 const ROTATION = ['friday', 'saturday', 'sunday', 'monday', 'tuesday', 'wednesday']
 
@@ -32,7 +32,7 @@ export default function NextWeights({ workoutKeys, compact = false }) {
         const rec = recommend(
           exercise,
           exerciseHistory(sessions, exercise.id, exercise.name),
-          { step: settings.weightSteps?.[exercise.id] ?? DEFAULT_STEP, bodyweight: settings.bodyweight, today },
+          engineOptions(exercise, settings, today),
         )
         if (rec.status === 'untracked') continue
         byId.set(exercise.id, {
@@ -45,12 +45,13 @@ export default function NextWeights({ workoutKeys, compact = false }) {
       }
     }
     return [...byId.values()]
-  }, [program, sessions, settings.weightSteps, settings.bodyweight, workoutKeys])
+  }, [program, sessions, settings.weightSteps, settings.bodyweight, settings.maxDumbbell, workoutKeys])
 
   const ready = rows.filter(r => r.rec.status === 'increase')
   const check = rows.filter(r => ['drop', 'layoff', 'hold'].includes(r.rec.status) || r.rec.stalled)
   const building = rows.filter(r => r.rec.status === 'build' && !r.rec.stalled)
-  const fresh = rows.filter(r => r.rec.status === 'no_data')
+  // Not logged at all, or not yet logged at these reps — either way there is no record to build on.
+  const fresh = rows.filter(r => r.rec.status === 'no_data' || r.rec.status === 'estimate')
 
   if (rows.length === 0) return null
 
@@ -108,6 +109,9 @@ function Row({ row, w, showWorkouts, unit }) {
     sub = `Up from ${w(rec.last.weight)} · aim for ${rec.goals[0]}+ reps`
   } else if (rec.status === 'no_data') {
     right = <p className="text-[10px] font-mono text-muted/60">Not logged yet</p>
+  } else if (rec.status === 'estimate') {
+    right = <p className="text-xs font-mono text-text">≈ {w(rec.weight)}</p>
+    sub = describe(rec, unit).detail
   } else if (needsCheck) {
     const text = describe(rec, unit)
     right = <p className="text-xs font-mono text-accent-secondary/90">{w(rec.weight)}</p>

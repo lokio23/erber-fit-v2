@@ -13,6 +13,38 @@ const EXCLUDED_SUBS = {
   leg_press_calf_raise: { seated_calf_raise: 'Seated raises leave the gastrocnemius nearly untrained (Kinoshita 2023)' },
 }
 
+// Lifts taken out of the program for their risk rather than their growth. They are never
+// offered as a swap from anything — the sumo deadlift was coming back as an "equivalent"
+// to the Romanian deadlift, which is the lift that replaced it. Swapping away from one
+// still works.
+const NEVER_SUGGESTED = {
+  sumo_deadlift: 'Removed in Revision 7: no growth trial behind it, and deadlifts from the floor lead the lower-body injury data',
+  chest_dip: 'Removed in Revision 7: a pain signal in gym-user surveys, and no growth trial behind it',
+}
+
+// Done on a Smith machine. Where the "barbell" lifts are themselves on a Smith machine,
+// these are not alternatives to them — they are the same lift under another name.
+const SMITH_VARIANTS = new Set(['smith_squat'])
+
+// Why a lift is being swapped. Optional, one tap, and it changes what is offered.
+export const SWAP_REASONS = [
+  { id: 'sore', label: 'Sore' },
+  { id: 'joint', label: 'Joint feels off' },
+  { id: 'taken', label: 'Equipment taken' },
+  { id: 'change', label: 'Want a change' },
+]
+
+// With a joint complaint, a fixed path and a load that can be let go come first.
+const JOINT_ORDER = { machine: 0, cable: 0, dumbbell: 1 }
+
+// What a reason rules out. Soreness and wanting a change rule out nothing: a substitute
+// trains the same muscle either way, so the list is the same and only the reps differ.
+function ruledOutBy(reason, current, candidate) {
+  if (reason === 'joint') return candidate.equipment === 'barbell'
+  if (reason === 'taken') return candidate.equipment === current.equipment
+  return false
+}
+
 // One-line "why these" per pattern — the teaching layer of the swap sheet.
 const PATTERN_WHY = {
   horizontal_press: 'Pressing away from the chest — chest does the work, triceps and front delts assist.',
@@ -80,11 +112,15 @@ function emphasisNote(current, candidate) {
 // (same pattern, same primary muscles, same muscle-length position) and
 // emphasis shifts (same pattern and primaries, different length position).
 // Known downgrades are excluded entirely. Returns null for untagged/custom
-// exercises, and for locked compounds unless includeLocked is set.
-export function getSwapOptions(exerciseId, sessions, { includeLocked = false } = {}) {
+// exercises.
+//
+// Main lifts get options too. `locked` no longer means "cannot be swapped" — a swap
+// for today leaves the lift's record exactly where it was. It marks the lifts where
+// replacing them in the program should be confirmed, because that is what resets
+// their progression.
+export function getSwapOptions(exerciseId, sessions, { reason = null, smithMachine = false, rememberedId = null } = {}) {
   const current = libEntry(exerciseId)
   if (!current || !current.pattern) return null
-  if (current.locked && !includeLocked) return { locked: true, equivalent: [], shiftsEmphasis: [], why: PATTERN_WHY[current.pattern] }
 
   const excluded = EXCLUDED_SUBS[exerciseId] || {}
 
@@ -95,21 +131,30 @@ export function getSwapOptions(exerciseId, sessions, { includeLocked = false } =
       lastSets,
       neverTried: lastSets.length === 0,
       note: emphasisNote(current, entry),
+      remembered: entry.id === rememberedId,
     }
   }
 
   const rank = (a, b) => {
+    if (a.remembered !== b.remembered) return a.remembered ? -1 : 1
+    if (reason === 'joint') {
+      const byEquipment = (JOINT_ORDER[a.equipment] ?? 2) - (JOINT_ORDER[b.equipment] ?? 2)
+      if (byEquipment !== 0) return byEquipment
+    }
     if (a.neverTried !== b.neverTried) return a.neverTried ? 1 : -1
     return DEMAND_ORDER[a.technicalDemand] - DEMAND_ORDER[b.technicalDemand]
   }
 
-  const candidates = EXERCISE_LIBRARY.filter(e =>
+  const eligible = EXERCISE_LIBRARY.filter(e =>
     !e.isWarmup &&
     e.id !== exerciseId &&
     e.pattern === current.pattern &&
     sharesPrimary(current, e) &&
-    !excluded[e.id]
+    !excluded[e.id] &&
+    !NEVER_SUGGESTED[e.id] &&
+    !(smithMachine && SMITH_VARIANTS.has(e.id))
   )
+  const candidates = eligible.filter(e => !ruledOutBy(reason, current, e))
 
   const equivalent = candidates
     .filter(e => e.lengthPosition === current.lengthPosition)
@@ -124,5 +169,6 @@ export function getSwapOptions(exerciseId, sessions, { includeLocked = false } =
     shiftsEmphasis,
     why: PATTERN_WHY[current.pattern] || null,
     excludedNote: Object.values(excluded)[0] || null,
+    hiddenByReason: eligible.length - candidates.length,
   }
 }

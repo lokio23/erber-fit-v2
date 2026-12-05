@@ -104,9 +104,9 @@ describe('weeks', () => {
 
 describe('calcSetsPerMuscleGroup', () => {
   it('counts a primary muscle at 1.0 and a secondary at 0.5', () => {
-    // Bench: Chest primary, Triceps and Shoulders secondary.
+    // Bench: Chest primary, Triceps and front delts secondary.
     const sessions = [session('2026-11-10', [ex('bench_press', [set(185, 8), set(185, 8), set(185, 7), set(185, 7)])])]
-    expect(calcSetsPerMuscleGroup(sessions, EXERCISE_LIBRARY, 0)).toEqual({ Chest: 4, Triceps: 2, Shoulders: 2 })
+    expect(calcSetsPerMuscleGroup(sessions, EXERCISE_LIBRARY, 0)).toEqual({ Chest: 4, Triceps: 2, 'Front Delts': 2 })
   })
 
   it('no longer credits core work to every muscle group', () => {
