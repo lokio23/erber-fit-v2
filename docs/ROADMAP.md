@@ -232,9 +232,11 @@ Kept short deliberately; the point is that the list above is the live one.
 
 ## Operations
 
-- **Supabase free tier pauses after ~1 week idle.** Resuming takes a few minutes;
-  `auth/v1/health` returns 502 while starting and 200 once up. Sync shows an error
-  state until then, and local data is never overwritten.
+- **Supabase free tier pauses after ~1 week idle.** Resuming takes a few minutes. Sync shows an
+  error state until then, and local data is never overwritten. The three-step check — does the
+  host resolve, is auth up, does `user_data` still exist — is written out at the top of
+  [`supabase/schema.sql`](../supabase/schema.sql). Note `auth/v1/health` needs the anon key;
+  without it you get 401 regardless of state, which tells you nothing.
 - **Schema lives in [`supabase/schema.sql`](../supabase/schema.sql).** It is idempotent —
   run it in the Supabase SQL editor to recreate `user_data` and its RLS policies.
   On 2026-09-26 the table was found missing after a long pause and there was no
