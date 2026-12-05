@@ -1,7 +1,12 @@
 # Exercise variation & swaps — design notes
 
-**Status:** designed, not built. Parked deliberately until a few real sessions have been
-logged on the Stage 1 logging flow (see `ROADMAP.md`). Pick this up cold from this document.
+**Status:** phases A and B are built (library tagging, `substitution.js`, `SwapSheet`). Phases
+C–E are designed, not built. Pick those up cold from this document.
+
+**The gate is now clear.** This was parked until real sessions had been logged on the Stage 1
+flow, because that flow was built around an untested estimate of in-gym interaction cost. The
+2026-11-13 snapshot holds 56 sessions and 1,008 logged sets, the last eight of them 18–24 sets
+each with `completedAt` set. The flow holds up. Nothing left here is waiting on that.
 
 ---
 
@@ -180,7 +185,11 @@ of the last three:
 
 ## Do this before building any of it
 
-Log a handful of real sessions on the Stage 1 logging flow first. It was rebuilt around an
-estimate of interaction cost (~105 touches → ~28) that has not yet been tested in a gym. If the
-weight header and one-tap rep rows have rough edges, fix those before layering features on top —
-the whole reason the previous version was abandoned was in-gym friction, not lack of features.
+~~Log a handful of real sessions on the Stage 1 logging flow first.~~ **Done** — see Status at
+the top. 56 sessions, 1,008 sets, no sign of the drop-off that killed the previous version.
+
+What replaces that gate: the progression engine shipped after those sessions were logged, so
+phases C–E now sit on top of something *unproven* in a gym, in the same way Stage 1 did. In
+particular, "shuffle accessories" (phase C) re-rolls slots whose weight memory and unlock
+targets the progression engine owns. Watch a few sessions on the reps-first engine before
+building anything that changes exercises out from under it.
