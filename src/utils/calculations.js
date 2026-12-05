@@ -23,12 +23,6 @@ export function calcSessionVolume(session) {
   }, 0)
 }
 
-export function calcExerciseVolume(exercise) {
-  return exercise.sets
-    .filter(s => s.completed)
-    .reduce((sum, s) => sum + s.weight * s.reps, 0)
-}
-
 export function countCompletedSets(session) {
   return (session.exercises || []).reduce((total, ex) => {
     return total + ex.sets.filter(s => s.completed).length
@@ -59,34 +53,6 @@ export function findPR(sessions, exerciseId) {
     }
   }
   return best
-}
-
-export function isWeightStagnant(sessions, exerciseId) {
-  const recent = sessions
-    .filter(s => s.exercises.some(e => e.exerciseId === exerciseId))
-    .slice(-2)
-
-  if (recent.length < 2) return false
-
-  const getMaxWeight = (session) => {
-    const ex = session.exercises.find(e => e.exerciseId === exerciseId)
-    if (!ex) return 0
-    return Math.max(...ex.sets.filter(s => s.completed).map(s => s.weight), 0)
-  }
-
-  return getMaxWeight(recent[0]) === getMaxWeight(recent[1]) && getMaxWeight(recent[0]) > 0
-}
-
-export function getLastSessionWeight(sessions, exerciseId) {
-  for (let i = sessions.length - 1; i >= 0; i--) {
-    const ex = sessions[i].exercises.find(e => e.exerciseId === exerciseId)
-    if (!ex) continue
-    const completedSets = ex.sets.filter(s => s.completed)
-    if (completedSets.length > 0) {
-      return completedSets[0].weight
-    }
-  }
-  return null
 }
 
 export function getLastSessionSets(sessions, exerciseId, exerciseName) {
@@ -266,16 +232,6 @@ export function getLastSessionForDay(sessions, dayKey) {
     if (sessions[i].dayKey === dayKey && sessions[i].completedAt) {
       return sessions[i]
     }
-  }
-  return null
-}
-
-export function getLastSessionNotes(sessions, exerciseId, exerciseName) {
-  for (let i = sessions.length - 1; i >= 0; i--) {
-    const allEx = [...(sessions[i].exercises || []), ...(sessions[i].warmupExercises || [])]
-    const ex = allEx.find(e => e.exerciseId === exerciseId)
-      || (exerciseName && allEx.find(e => e.name === exerciseName))
-    if (ex?.notes) return ex.notes
   }
   return null
 }
