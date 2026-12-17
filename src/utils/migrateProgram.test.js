@@ -58,7 +58,7 @@ describe('migrateProgram — leaving things alone', () => {
 describe('a fresh program — first launch, or Reset Program Schedule', () => {
   it('is stamped with the current version', () => {
     expect(CURRENT_DEFAULT_PROGRAM._version).toBe(PROGRAM_VERSION)
-    expect(PROGRAM_VERSION).toBe(9)
+    expect(PROGRAM_VERSION).toBe(10)
   })
 
   it('is the default program and nothing else', () => {
@@ -161,7 +161,7 @@ describe('migrateProgram — version 7 to 9, the December audit', () => {
 
   it('brings a version 7 default program to exactly the current default', () => {
     const migrated = migrateProgram(version7())
-    expect(migrated._version).toBe(9)
+    expect(migrated._version).toBe(PROGRAM_VERSION)
     for (const day of DAYS) {
       expect(migrated[day].exercises, day).toEqual(DEFAULT_PROGRAM[day].exercises)
     }
@@ -245,6 +245,118 @@ describe('migrateProgram — version 7 to 9, the December audit', () => {
     const edited = structuredClone(migrateProgram(version7AsUsed()))
     setReps(edited.saturday, 'weighted_pullup', 6, 8)
     expect(find(migrateProgram(JSON.parse(JSON.stringify(edited))).saturday, 'weighted_pullup')).toMatchObject({ repsMin: 6, repsMax: 8 })
+  })
+})
+
+describe('migrateProgram — version 9 to 10, calves on the push days', () => {
+  const PUSH = ['friday', 'monday']
+  const CALF = { id: 'standing_calf_raise', name: 'Standing Calf Raise', sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90, isBuiltIn: true, isCompound: false }
+
+  // The default program as it stood at version 9: calves on the two leg days only.
+  function version9() {
+    const p = structuredClone(DEFAULT_PROGRAM)
+    p._version = 9
+    for (const day of PUSH) p[day].exercises = p[day].exercises.filter(e => e.id !== 'standing_calf_raise')
+    return p
+  }
+
+  // The same, with what this user had changed on the push days: a dip ahead of the face
+  // pull on PUSH A, and on PUSH B a different pushdown and a flat press after it.
+  function version9AsUsed() {
+    const p = version9()
+    const facePull = p.friday.exercises.findIndex(e => e.id === 'face_pull')
+    p.friday.exercises.splice(facePull, 0, { id: 'chest_dip', name: 'Chest Dip (weighted)', sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90, isBuiltIn: true, isCompound: true })
+    p.monday.exercises = p.monday.exercises.filter(e => e.id !== 'cable_pushdown')
+    p.monday.removedIds = ['cable_pushdown']
+    p.monday.exercises.push(
+      { id: 'single_arm_pushdown', name: 'Single-Arm Cable Pushdown', sets: 3, repsMin: 15, repsMax: 20, restSeconds: 90, isBuiltIn: true, isCompound: false },
+      { id: 'flat_db_press', name: 'Flat Dumbbell Press', sets: 3, repsMin: 8, repsMax: 12, restSeconds: 120, isBuiltIn: true, isCompound: true },
+    )
+    return p
+  }
+
+  it('the version-9 fixture really has no calves on a push day', () => {
+    for (const day of PUSH) expect(ids(version9()[day])).not.toContain('standing_calf_raise')
+  })
+
+  it('adds three sets of 10-15 to both push days', () => {
+    const after = migrateProgram(version9())
+    for (const day of PUSH) expect(find(after[day], 'standing_calf_raise')).toEqual(CALF)
+    expect(after._version).toBe(10)
+  })
+
+  it('puts them last, after the pressing', () => {
+    const after = migrateProgram(version9())
+    for (const day of PUSH) expect(ids(after[day]).at(-1)).toBe('standing_calf_raise')
+  })
+
+  it('puts them last on a day the user has rearranged, not in the middle of it', () => {
+    const before = version9AsUsed()
+    const after = migrateProgram(before)
+    for (const day of PUSH) {
+      expect(ids(after[day])).toEqual([...ids(before[day]), 'standing_calf_raise'])
+    }
+  })
+
+  it('changes nothing else on a push day', () => {
+    const before = version9AsUsed()
+    const after = migrateProgram(before)
+    for (const day of PUSH) {
+      expect(after[day].exercises.slice(0, -1)).toEqual(before[day].exercises)
+      expect(after[day].removedIds).toEqual(before[day].removedIds || [])
+    }
+  })
+
+  it('leaves the leg days at five sets, and every other day as it was', () => {
+    const before = version9AsUsed()
+    const after = migrateProgram(before)
+    for (const day of ['tuesday', 'wednesday', 'saturday', 'sunday', 'abs']) {
+      expect(after[day].exercises).toEqual(before[day].exercises)
+    }
+    expect(find(after.sunday, 'standing_calf_raise').sets).toBe(5)
+    expect(find(after.wednesday, 'standing_calf_raise').sets).toBe(5)
+  })
+
+  it('makes sixteen calf sets a cycle where there were ten', () => {
+    const calfSets = (p) => DAYS.reduce((n, day) => n + (find(p[day], 'standing_calf_raise')?.sets || 0), 0)
+    expect(calfSets(version9())).toBe(10)
+    expect(calfSets(migrateProgram(version9()))).toBe(16)
+  })
+
+  it('does not add them to a push day they were deleted from', () => {
+    const stored = version9()
+    stored.monday.removedIds = ['standing_calf_raise']
+    const after = migrateProgram(stored)
+    expect(ids(after.monday)).not.toContain('standing_calf_raise')
+    expect(ids(after.friday)).toContain('standing_calf_raise')
+  })
+
+  it('leaves a calf raise the user had already put there, where and how they put it', () => {
+    const stored = version9()
+    const own = { ...CALF, sets: 4, repsMin: 15, repsMax: 20 }
+    stored.friday.exercises.splice(1, 0, own)
+    const after = migrateProgram(stored)
+    expect(after.friday.exercises[1]).toEqual(own)
+    expect(ids(after.friday).filter(id => id === 'standing_calf_raise')).toHaveLength(1)
+  })
+
+  it('runs once: a second pass changes nothing', () => {
+    const once = migrateProgram(version9AsUsed())
+    expect(migrateProgram(once)).toBe(once)
+  })
+
+  it('stays gone if it is removed after the update', () => {
+    const edited = structuredClone(migrateProgram(version9()))
+    edited.monday.exercises = edited.monday.exercises.filter(e => e.id !== 'standing_calf_raise')
+    edited.monday.removedIds = [...(edited.monday.removedIds || []), 'standing_calf_raise']
+    expect(ids(migrateProgram(JSON.parse(JSON.stringify(edited))).monday)).not.toContain('standing_calf_raise')
+  })
+
+  it('reaches a program that is several versions behind', () => {
+    const old = version6()
+    for (const day of PUSH) old[day].exercises = old[day].exercises.filter(e => e.id !== 'standing_calf_raise')
+    const after = migrateProgram(old)
+    for (const day of PUSH) expect(ids(after[day]).at(-1)).toBe('standing_calf_raise')
   })
 })
 
