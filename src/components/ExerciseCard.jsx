@@ -131,8 +131,12 @@ export default function ExerciseCard({ exercise, sessionExercise, sessionId, onS
 
   const weightSet = weight !== '' && !Number.isNaN(Number(weight))
 
+  // One more row than the plan, opened on request once the planned sets are done.
+  const [extraSet, setExtraSet] = useState(false)
+
   const handleLogSet = (reps, rpe) => {
     logSet(sessionId, exercise.id, Number(weight) || 0, reps, rpe, !!isWarmup)
+    setExtraSet(false)
     if (onSetLogged) onSetLogged(exercise.restSeconds)
   }
 
@@ -411,9 +415,10 @@ export default function ExerciseCard({ exercise, sessionExercise, sessionId, onS
           </div>
 
           <div className="px-4 pb-3 space-y-1.5">
-            {Array.from({ length: Math.max(targetSets, completedSets.length + (allSetsComplete ? 0 : 1)) }, (_, i) => {
+            {Array.from({ length: Math.max(targetSets, completedSets.length + (allSetsComplete && !extraSet ? 0 : 1)) }, (_, i) => {
               const completed = completedSets[i]
-              if (i >= targetSets && !completed) return null
+              const isExtraRow = allSetsComplete && extraSet && i === completedSets.length
+              if (i >= targetSets && !completed && !isExtraRow) return null
               return (
                 <SetLogger
                   key={i}
@@ -433,6 +438,16 @@ export default function ExerciseCard({ exercise, sessionExercise, sessionId, onS
             })}
             {!weightSet && (
               <p className="text-[10px] font-mono text-muted/50 pl-1 pt-0.5">Set a weight to start logging</p>
+            )}
+
+            {/* The plan is done. Anything past it is a choice made in the gym. */}
+            {allSetsComplete && sessionId && !extraSet && (
+              <button
+                onClick={() => setExtraSet(true)}
+                className="w-full flex items-center justify-center gap-1.5 min-h-[40px] rounded-lg border border-dashed border-border text-[11px] font-mono text-muted hover:text-text active:opacity-70 transition-colors"
+              >
+                <Plus size={12} /> Add a set
+              </button>
             )}
 
             {/* One optional tap once the exercise is done. It sharpens next time's goal. */}

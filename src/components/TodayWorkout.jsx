@@ -105,7 +105,8 @@ export default function TodayWorkout({ onStartTimer, onOpenProgress }) {
     [session]
   )
 
-  const progress = totalSets > 0 ? (completedSets / totalSets) * 100 : 0
+  // Extra sets past the plan count as logged, but the bar stops at full.
+  const progress = totalSets > 0 ? Math.min(100, (completedSets / totalSets) * 100) : 0
 
   // Stable array so the plan list does not recompute on every render.
   const planKeys = useMemo(() => (selectedKey ? [selectedKey] : []), [selectedKey])

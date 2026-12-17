@@ -25,6 +25,9 @@ export function swapModes(slot, substitute) {
 // rep target (`slotReps`), through any number of further swaps. Without that, swapping a
 // second time lost track of the original, and it reappeared in the list as an extra card.
 export function swapInSession(session, oldExerciseId, substitute, { mode = 'slot', reason = null, permanent = false } = {}) {
+  // A lift already in this workout cannot also stand in for another one. Two cards with
+  // the same lift share every set logged on either.
+  if (substitute.id !== oldExerciseId && (session.exercises || []).some(ex => ex.exerciseId === substitute.id)) return session
   return {
     ...session,
     exercises: (session.exercises || []).map(ex => {
@@ -55,6 +58,8 @@ export function swapInSession(session, oldExerciseId, substitute, { mode = 'slot
 export function swapInProgram(program, workoutKey, oldExerciseId, substitute, { mode = 'slot' } = {}) {
   const day = program?.[workoutKey]
   if (!day || !day.exercises.some(ex => ex.id === oldExerciseId)) return program
+  // Same rule as in a session: one slot per lift per day.
+  if (substitute.id !== oldExerciseId && day.exercises.some(ex => ex.id === substitute.id)) return program
   const tombstones = day.removedIds || []
   const wasDefault = (DEFAULT_PROGRAM[workoutKey]?.exercises || []).some(e => e.id === oldExerciseId)
   return {

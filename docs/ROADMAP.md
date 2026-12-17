@@ -280,6 +280,28 @@ caught. Romanian deadlift went from 75 lb dumbbells (logged per hand) to a 155 l
 over two sessions and reads as a far bigger gain than it was. Fixing that needs a way to
 mark where a lift's logging changed.
 
+## Stage 1.10 — Changing a workout while doing it (December 2026)
+
+A simulated Pull A — start, swap, edit, add, remove, log — turned up six ways the screen and
+the stored session disagreed. All six are fixed and covered by tests or a re-run of the same
+simulation.
+
+- [x] **One set appearing on two cards.** The swap sheet offered lifts already in the workout
+      (hammer curl in place of incline curl, with hammer curl two cards down). Sets are logged
+      by exercise id, so both cards got every set, and removing one removed both. The sheet
+      now leaves those lifts out, and a session or program day refuses a second slot for a
+      lift it already holds.
+- [x] **A new set count not reaching the workout in progress.** The screen shows the session's
+      snapshot, so an edit that only reached the program looked unsaved. The editor's changes
+      to main exercises — sets, reps, rest, order, added and removed lifts — now reach today's
+      open workout too (`utils/sessionPlan.js`). Logged sets are never dropped: a lift removed
+      from the program stays on screen if anything is logged against it. A finished workout is
+      a record and is left alone.
+- [x] **A lift added mid-workout closing after one set.** It was recorded as "one set, done".
+- [x] **No way to do more sets than planned.** "Add a set" appears once the plan is done.
+- [x] **A double-tap on Log saving the set and deleting it.** The remove button lands under
+      the left edge of Log; it now ignores a tap in the first 0.7 s of a set's life.
+
 ## Stage 2 — Exercise variety
 
 **Designed in detail in [VARIATION-DESIGN.md](VARIATION-DESIGN.md) — read that first.**

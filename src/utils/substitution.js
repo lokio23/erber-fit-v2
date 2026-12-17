@@ -118,7 +118,9 @@ function emphasisNote(current, candidate) {
 // for today leaves the lift's record exactly where it was. It marks the lifts where
 // replacing them in the program should be confirmed, because that is what resets
 // their progression.
-export function getSwapOptions(exerciseId, sessions, { reason = null, smithMachine = false, rememberedId = null } = {}) {
+// `exclude` is the lifts already in the workout: offering one of those would put the
+// same lift on two cards.
+export function getSwapOptions(exerciseId, sessions, { reason = null, smithMachine = false, rememberedId = null, exclude = [] } = {}) {
   const current = libEntry(exerciseId)
   if (!current || !current.pattern) return null
 
@@ -152,6 +154,7 @@ export function getSwapOptions(exerciseId, sessions, { reason = null, smithMachi
     sharesPrimary(current, e) &&
     !excluded[e.id] &&
     !NEVER_SUGGESTED[e.id] &&
+    !exclude.includes(e.id) &&
     !(smithMachine && SMITH_VARIANTS.has(e.id))
   )
   const candidates = eligible.filter(e => !ruledOutBy(reason, current, e))

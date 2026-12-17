@@ -5,6 +5,7 @@ import { getTodayStr } from '../utils/calculations'
 import { migrateProgram, CURRENT_DEFAULT_PROGRAM } from '../utils/migrateProgram'
 import { swapInSession, swapInProgram } from '../utils/swap'
 import { sessionIdFor } from '../utils/rotation'
+import { applyProgramDay, entryFromProgram, followsProgram, uniqueById } from '../utils/sessionPlan'
 
 const DAY_NAMES = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
 
@@ -68,25 +69,14 @@ export default function useWorkoutSession() {
 
     setSessions(prev => {
       if (prev.find(s => s.id === id)) return prev
-      const mapExercise = (ex) => ({
-        exerciseId: ex.id,
-        name: ex.name,
-        targetSets: ex.sets,
-        targetRepsMin: ex.repsMin,
-        targetRepsMax: ex.repsMax,
-        restSeconds: ex.restSeconds,
-        isCompound: ex.isCompound,
-        sets: [],
-        notes: '',
-      })
       return [...prev, {
         id,
         date: todayStr,
         dayKey: calendarDayKey,
         workoutKey: sourceDayKey,
         workoutName: workout.name,
-        warmupExercises: (workout.warmupExercises || []).map(ex => ({ ...mapExercise(ex), isWarmup: true })),
-        exercises: workout.exercises.map(mapExercise),
+        warmupExercises: (workout.warmupExercises || []).map(ex => ({ ...entryFromProgram(ex), isWarmup: true })),
+        exercises: uniqueById(workout.exercises).map(entryFromProgram),
         startedAt: new Date().toISOString(),
         completedAt: null,
       }]
@@ -120,10 +110,13 @@ export default function useWorkoutSession() {
         return isWarmup ? updated : withAutoCompletion(updated)
       }
 
-      // Exercise was added to program after session started — add it to session
+      // The exercise joined the program after the session started. Take its plan from
+      // the program — recording it as "one set, done" is what used to close the card
+      // after the first set.
+      const planned = (program[session.workoutKey]?.[key] || []).find(ex => ex.id === exerciseId)
       return {
         ...session,
-        [key]: [...exercises, {
+        [key]: [...exercises, planned ? { ...entryFromProgram(planned), sets: stamped } : {
           exerciseId,
           name: exerciseDisplayName(exerciseId),
           targetSets: stamped.length,
@@ -136,7 +129,7 @@ export default function useWorkoutSession() {
         }],
       }
     }))
-  }, [setSessions])
+  }, [setSessions, program])
 
   const logSet = useCallback((sessionId, exerciseId, weight, reps, rpe, isWarmup = false) => {
     logSets(sessionId, exerciseId, [{ weight, reps, rpe }], isWarmup)
@@ -231,6 +224,20 @@ export default function useWorkoutSession() {
     setProgram(prev => swapInProgram(prev, workoutKey, slotId, libExercise, { mode }))
   }, [sessions, setSessions, setProgram, setSettings])
 
+  // Change a workout's main exercises. A workout of that kind still open today is
+  // changed with it: the screen shows the session, so an edit that only reached the
+  // program looked as though it had not saved.
+  const editProgramDay = useCallback((dayKey, change) => {
+    const current = program[dayKey]
+    if (!current) return
+    const next = change(current)
+    setProgram(prev => (prev[dayKey] ? { ...prev, [dayKey]: change(prev[dayKey]) } : prev))
+    const today = getTodayStr()
+    setSessions(prev => prev.map(session => (
+      followsProgram(session, dayKey, today) ? applyProgramDay(session, next) : session
+    )))
+  }, [program, setProgram, setSessions])
+
   const completeSession = useCallback((sessionId) => {
     setSessions(prev => prev.map(session => {
       if (session.id !== sessionId) return session
@@ -271,6 +278,7 @@ export default function useWorkoutSession() {
   return {
     program,
     setProgram,
+    editProgramDay,
     sessions,
     setSessions,
     settings,
