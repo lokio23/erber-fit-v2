@@ -37,7 +37,7 @@ export const DEFAULT_PROGRAM = {
     exercises: [
       { id: 'incline_barbell_press', name: 'Incline Barbell Press', sets: 4, repsMin: 8, repsMax: 10, restSeconds: 120, isBuiltIn: true, isCompound: true },
       { id: 'cable_crossover', name: 'Cable Crossover / Pec Fly', sets: 3, repsMin: 12, repsMax: 15, restSeconds: 90, isBuiltIn: true, isCompound: false },
-      { id: 'db_lateral_raise_drop', name: 'DB Lateral Raise drop set', sets: 4, repsMin: 15, repsMax: 25, restSeconds: 90, isBuiltIn: true, isCompound: false },
+      { id: 'db_lateral_raise_drop', name: 'DB Lateral Raise drop set', sets: 2, repsMin: 15, repsMax: 25, restSeconds: 90, isBuiltIn: true, isCompound: false },
       { id: 'machine_shoulder_press', name: 'Machine Shoulder Press', sets: 3, repsMin: 10, repsMax: 12, restSeconds: 120, isBuiltIn: true, isCompound: true },
       { id: 'ez_bar_skullcrusher', name: 'EZ Bar Skullcrusher', sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90, isBuiltIn: true, isCompound: false },
       { id: 'cable_pushdown', name: 'Cable Pushdown', sets: 3, repsMin: 15, repsMax: 20, restSeconds: 90, isBuiltIn: true, isCompound: false },
@@ -70,7 +70,7 @@ export const DEFAULT_PROGRAM = {
       { id: 'leg_extension', name: 'Leg Extension', sets: 3, repsMin: 15, repsMax: 20, restSeconds: 90, isBuiltIn: true, isCompound: false },
       { id: 'seated_leg_curl', name: 'Seated Leg Curl', sets: 3, repsMin: 12, repsMax: 15, restSeconds: 90, isBuiltIn: true, isCompound: false },
       { id: 'hip_thrust', name: 'Hip Thrust (DB or Barbell)', sets: 3, repsMin: 12, repsMax: 15, restSeconds: 90, isBuiltIn: true, isCompound: true },
-      { id: 'standing_calf_raise', name: 'Standing Calf Raise', sets: 5, repsMin: 15, repsMax: 20, restSeconds: 90, isBuiltIn: true, isCompound: false },
+      { id: 'standing_calf_raise', name: 'Standing Calf Raise', sets: 5, repsMin: 10, repsMax: 15, restSeconds: 90, isBuiltIn: true, isCompound: false },
     ],
   },
   thursday: {
@@ -91,6 +91,7 @@ export const DEFAULT_PROGRAM = {
       { id: 'seated_db_shoulder_press', name: 'Seated DB Shoulder Press', sets: 3, repsMin: 8, repsMax: 10, restSeconds: 120, isBuiltIn: true, isCompound: true },
       { id: 'cable_lateral_raise', name: 'Cable Lateral Raise', sets: 3, repsMin: 15, repsMax: 20, restSeconds: 90, isBuiltIn: true, isCompound: false },
       { id: 'overhead_cable_tricep_ext', name: 'Overhead Cable Tricep Extension', sets: 3, repsMin: 12, repsMax: 15, restSeconds: 90, isBuiltIn: true, isCompound: false },
+      { id: 'face_pull', name: 'Face Pull', sets: 3, repsMin: 12, repsMax: 15, restSeconds: 90, isBuiltIn: true, isCompound: false },
     ],
   },
   saturday: {
@@ -99,13 +100,13 @@ export const DEFAULT_PROGRAM = {
     muscleGroups: ['Back', 'Biceps', 'Rear Delts'],
     warmupExercises: PULL_WARMUPS,
     exercises: [
-      { id: 'weighted_pullup', name: 'Weighted Pull-Up', sets: 4, repsMin: 6, repsMax: 8, restSeconds: 180, isBuiltIn: true, isCompound: true },
+      { id: 'weighted_pullup', name: 'Weighted Pull-Up', sets: 4, repsMin: 8, repsMax: 12, restSeconds: 180, isBuiltIn: true, isCompound: true },
       { id: 'barbell_row', name: 'Barbell Bent-Over Row', sets: 3, repsMin: 6, repsMax: 8, restSeconds: 180, isBuiltIn: true, isCompound: true },
       { id: 'seated_cable_row', name: 'Seated Cable Row (wide grip)', sets: 3, repsMin: 10, repsMax: 12, restSeconds: 120, isBuiltIn: true, isCompound: true },
-      { id: 'face_pull', name: 'Face Pull', sets: 3, repsMin: 15, repsMax: 20, restSeconds: 90, isBuiltIn: true, isCompound: false },
+      { id: 'face_pull', name: 'Face Pull', sets: 3, repsMin: 12, repsMax: 15, restSeconds: 90, isBuiltIn: true, isCompound: false },
       { id: 'incline_db_curl', name: 'Incline Dumbbell Curl', sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90, isBuiltIn: true, isCompound: false },
       { id: 'hammer_curl', name: 'Hammer Curl', sets: 2, repsMin: 12, repsMax: 15, restSeconds: 90, isBuiltIn: true, isCompound: false },
-      { id: 'hanging_leg_raise', name: 'Hanging Leg Raise', sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90, isBuiltIn: true, isCompound: false, isCore: true },
+      { id: 'hanging_leg_raise', name: 'Hanging Leg Raise', sets: 3, repsMin: 15, repsMax: 25, restSeconds: 90, isBuiltIn: true, isCompound: false, isCore: true },
     ],
   },
   sunday: {
@@ -119,7 +120,7 @@ export const DEFAULT_PROGRAM = {
       { id: 'bulgarian_split_squat', name: 'Bulgarian Split Squat', sets: 3, repsMin: 8, repsMax: 12, restSeconds: 120, isBuiltIn: true, isCompound: true },
       { id: 'leg_extension', name: 'Leg Extension', sets: 3, repsMin: 15, repsMax: 20, restSeconds: 90, isBuiltIn: true, isCompound: false },
       { id: 'seated_leg_curl', name: 'Seated Leg Curl', sets: 3, repsMin: 12, repsMax: 15, restSeconds: 90, isBuiltIn: true, isCompound: false },
-      { id: 'standing_calf_raise', name: 'Standing Calf Raise', sets: 5, repsMin: 15, repsMax: 20, restSeconds: 90, isBuiltIn: true, isCompound: false },
+      { id: 'standing_calf_raise', name: 'Standing Calf Raise', sets: 5, repsMin: 10, repsMax: 15, restSeconds: 90, isBuiltIn: true, isCompound: false },
     ],
   },
   abs: {

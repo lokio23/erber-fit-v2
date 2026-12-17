@@ -1,10 +1,13 @@
 import { DEFAULT_PROGRAM, EXERCISE_LIBRARY } from '../data/workouts'
 
-export const PROGRAM_VERSION = 7
+// 8 is skipped on purpose. Revision 8 in docs/PROGRAM-AUDIT.md changed how the log is
+// read and left the program alone, so there was nothing to migrate; skipping it keeps
+// the numbers here and in that document the same.
+export const PROGRAM_VERSION = 9
 
 // The default program, stamped as current. Anything that hands out a fresh program
 // must use this rather than DEFAULT_PROGRAM itself. An unstamped program reads as
-// version 0, so on the next launch both revisions below were replayed over it — and
+// version 0, so on the next launch every revision below was replayed over it — and
 // over whatever the user had changed since. After Reset Program Schedule, setting the
 // bench back to 4-6 or re-adding the dip lasted exactly until the app was reopened.
 export const CURRENT_DEFAULT_PROGRAM = { ...DEFAULT_PROGRAM, _version: PROGRAM_VERSION }
@@ -81,6 +84,51 @@ const REVISION_7 = {
   wednesday: {
     replace: { sumo_deadlift: 'romanian_deadlift' },
     reps: { walking_lunges: [10, 12] },
+  },
+}
+
+// v9 — the December 2026 volume audit, applied. See Revision 9 in docs/PROGRAM-AUDIT.md.
+//
+// These were agreed and then left for the user to tap in one at a time, and most never
+// were. Ten days on, the engine was advising around the gaps: "drop to 75" on a face
+// pull done for 13 reps against a 15-20 target, and "add 5 lb" to a bodyweight pull-up
+// and a hanging leg raise that have no 5 lb step to take.
+//
+// Several of these lifts are in this user's program and not in the default one (rear
+// delt fly, farmer carry, the PUSH B shoulder press). A spec only touches a lift that
+// is there, so on a default program those lines do nothing.
+const REVISION_9 = {
+  // Rear delts measured 9 sets a week against a 10-20 band. 12-15 because a face pull
+  // done properly is a 12-15 lift; 15-20 was being missed at the weight actually used.
+  friday: {
+    add: ['face_pull'],
+    reps: { face_pull: [12, 15] },
+  },
+  // Bodyweight for 8 is the top of 6-8, so the engine asked for load that the lift
+  // cannot take in 5 lb steps. A wider range gives reps to add first. Same for the leg
+  // raise, already done for 20.
+  saturday: {
+    reps: { weighted_pullup: [8, 12], face_pull: [12, 15], hanging_leg_raise: [15, 25] },
+  },
+  // The carry is logged in seconds. 40-60 is the range worth holding for.
+  tuesday: {
+    reps: { hanging_leg_raise: [15, 25], rear_delt_fly: [12, 15], farmer_carry: [40, 60] },
+  },
+  // Side delts measured 5.7 sets a week, the lowest of any muscle against its band,
+  // while front delts were already covered by four pressing lifts. The second overhead
+  // press of the week becomes a lateral raise, and the drop set — whose third and
+  // fourth sets were being done for 8 reps against a 15-25 target — comes down to two.
+  monday: {
+    replace: { seated_db_shoulder_press: 'cable_lateral_raise' },
+    sets: { db_lateral_raise_drop: 2, cable_lateral_raise: 3 },
+    reps: { cable_lateral_raise: [15, 20] },
+  },
+  // Heavier, with a pause at the bottom: 10-15 rather than 15-20 bounced.
+  sunday: {
+    reps: { standing_calf_raise: [10, 15] },
+  },
+  wednesday: {
+    reps: { standing_calf_raise: [10, 15] },
   },
 }
 
@@ -199,6 +247,12 @@ export function migrateProgram(prog) {
 
   if (from < 7) {
     for (const [dayKey, spec] of Object.entries(REVISION_7)) {
+      if (next[dayKey]) next[dayKey] = applyRevision(next[dayKey], spec)
+    }
+  }
+
+  if (from < 9) {
+    for (const [dayKey, spec] of Object.entries(REVISION_9)) {
       if (next[dayKey]) next[dayKey] = applyRevision(next[dayKey], spec)
     }
   }

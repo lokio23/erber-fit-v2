@@ -4,7 +4,7 @@
 // lower bodyweight means what is being lost is fat. The progression engine is built to
 // push lifts up; this reads the same log with the opposite question.
 
-import { LOSS_BAND } from './body'
+import { LOSS_BAND, TREND_MIN_DAYS, TREND_MIN_WEIGH_INS } from './body'
 
 const DAY_MS = 86400000
 const toDay = (dateStr) => Math.round(new Date(dateStr + 'T12:00:00').getTime() / DAY_MS)
@@ -69,9 +69,23 @@ export function liftTrends(sessions, today) {
 const lb = (n) => `${Math.abs(n).toFixed(1)} lb`
 
 // One plain line. `goal` is 'lose' for now — the only direction the tracker is built for.
-export function weeklyVerdict({ current, rate, zone, lifts }) {
+//
+// `trend` is trendReadiness() from body.js. Until it is ready there is no verdict, only
+// a statement of how much has been logged: a pace read from a few days of weigh-ins is
+// water, and telling someone to eat more or less on the strength of it is worse than
+// saying nothing.
+export function weeklyVerdict({ current, rate, zone, lifts, trend }) {
   if (!current) return { tone: 'muted', text: 'Log a weigh-in to start the trend.' }
-  if (rate == null) return { tone: 'muted', text: 'One more weigh-in, a week or more after the first, and the trend starts.' }
+  if (rate == null) {
+    const count = trend?.count ?? 1
+    const sofar = count > 1
+      ? `${count} weigh-ins over ${trend.days} day${trend.days === 1 ? '' : 's'} so far`
+      : 'One weigh-in so far'
+    return {
+      tone: 'muted',
+      text: `Too early to call. ${sofar} — the trend starts at ${TREND_MIN_WEIGH_INS} weigh-ins across ${TREND_MIN_DAYS / 7} weeks. Before that the scale is mostly showing water.`,
+    }
+  }
 
   const compared = lifts?.compared || 0
   const kept = compared ? lifts.up.length + lifts.held.length : 0

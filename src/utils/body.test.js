@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
-  logWeighIn, logTape, setGoal, currentWeight, daysSinceWeighIn, weeklyRate, trendZone,
-  goalProgress, navyBodyFat, weightAtBodyFat, latestBodyFat, tapeChange, mergeBody, LOSS_BAND,
+  logWeighIn, logTape, setGoal, currentWeight, daysSinceWeighIn, weeklyRate, trendZone, trendReadiness,
+  TREND_MIN_DAYS, TREND_MIN_WEIGH_INS, goalProgress, navyBodyFat, weightAtBodyFat, latestBodyFat, tapeChange, mergeBody, LOSS_BAND,
 } from './body'
 
 const TODAY = '2026-12-28'
@@ -75,15 +75,63 @@ describe('weekly rate', () => {
     expect(rate).toBeGreaterThan(-1.2)
   })
 
-  it('needs two weigh-ins at least a week apart', () => {
-    expect(weeklyRate(weighed(['2026-12-28', 207]), TODAY)).toBeNull()
-    expect(weeklyRate(weighed(['2026-12-25', 208], ['2026-12-28', 207]), TODAY)).toBeNull()
-    expect(weeklyRate(weighed(['2026-12-21', 208], ['2026-12-28', 207]), TODAY)).toBeCloseTo(-1, 5)
+  it('ignores weigh-ins older than four weeks', () => {
+    const b = weighed(['2026-10-01', 230], ['2026-12-07', 210], ['2026-12-14', 209], ['2026-12-21', 208], ['2026-12-28', 207])
+    expect(weeklyRate(b, TODAY)).toBeCloseTo(-1, 5)
+  })
+})
+
+describe('when the trend is allowed to speak', () => {
+  it('needs four weigh-ins across two weeks', () => {
+    expect(TREND_MIN_WEIGH_INS).toBe(4)
+    expect(TREND_MIN_DAYS).toBe(14)
   })
 
-  it('ignores weigh-ins older than four weeks', () => {
-    const b = weighed(['2026-10-01', 230], ['2026-12-21', 208], ['2026-12-28', 207])
-    expect(weeklyRate(b, TODAY)).toBeCloseTo(-1, 5)
+  it('says nothing from one weigh-in, or from two a week apart', () => {
+    expect(weeklyRate(weighed(['2026-12-28', 207]), TODAY)).toBeNull()
+    expect(weeklyRate(weighed(['2026-12-21', 208], ['2026-12-28', 207]), TODAY)).toBeNull()
+  })
+
+  // What actually happened. Four weigh-ins over nine days read as 3.2 lb a week and
+  // "eat a little more"; two more weigh-ins and the same card said 1.5 and "on track".
+  it('says nothing from the nine days that first produced a warning', () => {
+    const b = weighed(['2026-12-05', 214], ['2026-12-09', 212], ['2026-12-10', 211], ['2026-12-14', 210])
+    expect(weeklyRate(b, '2026-12-14')).toBeNull()
+    expect(trendReadiness(b, '2026-12-14')).toEqual({ ready: false, count: 4, days: 9, weighInsToGo: 0, daysToGo: 5 })
+  })
+
+  it('still says nothing two days later, with six weigh-ins over eleven days', () => {
+    const b = weighed(['2026-12-05', 214], ['2026-12-09', 212], ['2026-12-10', 211], ['2026-12-14', 210], ['2026-12-15', 212.6], ['2026-12-16', 211])
+    expect(weeklyRate(b, '2026-12-16')).toBeNull()
+    expect(trendReadiness(b, '2026-12-16')).toMatchObject({ ready: false, count: 6, days: 11, daysToGo: 3 })
+  })
+
+  it('speaks once the weigh-ins span two weeks', () => {
+    const b = weighed(['2026-12-05', 214], ['2026-12-09', 212], ['2026-12-10', 211], ['2026-12-14', 210], ['2026-12-15', 212.6], ['2026-12-16', 211], ['2026-12-19', 210.5])
+    expect(trendReadiness(b, '2026-12-19').ready).toBe(true)
+    expect(weeklyRate(b, '2026-12-19')).not.toBeNull()
+  })
+
+  it('wants the weigh-ins too, not just the days', () => {
+    // Three weigh-ins across three weeks: the span is there, the count is not.
+    const b = weighed(['2026-12-07', 210], ['2026-12-14', 209], ['2026-12-28', 207])
+    expect(trendReadiness(b, TODAY)).toMatchObject({ ready: false, count: 3, days: 21, weighInsToGo: 1, daysToGo: 0 })
+    expect(weeklyRate(b, TODAY)).toBeNull()
+  })
+
+  it('is reachable for someone who weighs once a week', () => {
+    // Four Mondays is the most that fits in the four-week window.
+    const b = weighed(['2026-12-07', 210], ['2026-12-14', 209], ['2026-12-21', 208], ['2026-12-28', 207])
+    expect(trendReadiness(b, TODAY).ready).toBe(true)
+  })
+
+  it('counts only weigh-ins inside the window', () => {
+    const b = weighed(['2026-10-01', 230], ['2026-10-08', 229], ['2026-12-21', 208], ['2026-12-28', 207])
+    expect(trendReadiness(b, TODAY)).toMatchObject({ ready: false, count: 2, days: 7 })
+  })
+
+  it('is not ready with nothing logged', () => {
+    expect(trendReadiness(undefined, TODAY)).toEqual({ ready: false, count: 0, days: 0, weighInsToGo: 4, daysToGo: 14 })
   })
 })
 
@@ -132,7 +180,7 @@ describe('the goal', () => {
   })
 
   it('gives no date when the weight is not falling', () => {
-    const b = { goalWeight: 190, startWeight: 210, ...weighed(['2026-12-21', 208], ['2026-12-28', 208.5]) }
+    const b = { goalWeight: 190, startWeight: 210, ...weighed(['2026-12-07', 208], ['2026-12-14', 208], ['2026-12-21', 208], ['2026-12-28', 208.5]) }
     expect(goalProgress(b, TODAY)).toMatchObject({ weeksLeft: null, eta: null })
   })
 

@@ -81,7 +81,21 @@ describe('the weekly verdict', () => {
 
   it('asks for a weigh-in before anything else', () => {
     expect(weeklyVerdict({ current: null }).text).toBe('Log a weigh-in to start the trend.')
-    expect(weeklyVerdict({ current, rate: null }).text).toContain('One more weigh-in')
+  })
+
+  it('gives no verdict until there is a trend, and says how much has been logged', () => {
+    const one = weeklyVerdict({ current, rate: null, trend: { ready: false, count: 1, days: 0 } })
+    expect(one.tone).toBe('muted')
+    expect(one.text).toBe('Too early to call. One weigh-in so far — the trend starts at 4 weigh-ins across 2 weeks. Before that the scale is mostly showing water.')
+
+    const six = weeklyVerdict({ current, rate: null, zone: null, lifts: lifts(2, 9, 1), trend: { ready: false, count: 6, days: 11 } })
+    expect(six.tone).toBe('muted')
+    expect(six.text).toContain('6 weigh-ins over 11 days so far')
+    expect(six.text).not.toMatch(/eat|on track|too fast/i)
+  })
+
+  it('still answers without the readiness detail', () => {
+    expect(weeklyVerdict({ current, rate: null }).text).toContain('Too early to call. One weigh-in so far')
   })
 
   it('says on track when the weight is falling in range and the lifts are holding', () => {

@@ -220,6 +220,12 @@ fat. The training log cannot see any of that, so the Progress tab gained a Body 
       the last seven days, because the scale moves a couple of pounds a day on water alone.
 - [x] **Rate per week**, from a line fitted through the last four weeks, so it reads the same
       for daily and weekly weigh-ins. Judged against 0.5–1% of bodyweight a week.
+- [x] **No verdict until there is a trend: four weigh-ins across two weeks.** The first version
+      spoke after two weigh-ins a week apart. In its first ten days of real use it said "down
+      3.2 lb a week — too fast, eat a little more" on four weigh-ins over nine days, and "on
+      track, 1.5 lb a week" two weigh-ins later. Until the threshold is met the card says how
+      much has been logged and nothing about pace, and gives no arrival date. The threshold is
+      a judgement, not a sourced figure.
 - [x] **A goal**, with progress and the date the current rate gets there.
 - [x] **Tape measures**, monthly. Waist and neck plus height give a rough body-fat estimate,
       and from it the weight a 10–12% goal works out to — which is how to tell whether the
@@ -236,6 +242,10 @@ fat. The training log cannot see any of that, so the Progress tab gained a Body 
       circumference method) are widely cited figures taken on trust, and the code says so where
       they are used. A proper review of leaning out — rate of loss, protein in a deficit,
       whether to change volume — is the obvious next piece of evidence work.
+- [ ] **The first tape reading moves the goal.** 2026-12-16: waist 40, neck 16, at 6'0" gives
+      about 25% body fat, good to within three or four points. On that, 190 lb is about 17%,
+      and 10–12% is about 175–179 lb with all lean mass kept. Either the goal weight comes
+      down or 190 is a first stop. Height is saved as 6'0"; 6'1" was the figure given.
 - [ ] Not built, by choice: a protein tracker. And not possible from a web app: reading Apple
       Health directly. An iPhone Shortcut could post weight and sleep to Supabase each morning.
 
@@ -370,6 +380,14 @@ Kept short deliberately; the point is that the list above is the live one.
   itself a risk to the Supabase project: the workflow stops, the project pauses, sign-in breaks.
   If sign-in breaks, check [`keepalive.yml`](../.github/workflows/keepalive.yml) is still
   enabled before suspecting Supabase.
+- **Three quiet days is enough to put the project to sleep.** On 2026-12-14 a scheduled
+  keepalive got an HTTP 526 page from a Supabase "hibernation pool" host. The previous run was
+  three days earlier and the app had not been opened in between. The project answered normally
+  afterwards, and the dashboard status never left ACTIVE_HEALTHY. The reading — the first
+  request wakes it and fails — is an inference from that one run. The workflow now runs daily
+  and retries for three minutes before failing, and warns when it needed more than one try.
+  The app itself does not retry: a sign-in or sync that lands on a sleeping project will fail
+  once and work on the next attempt.
 - **A green keepalive does not mean sign-in works.** On 2026-12-04 the project needed restoring
   after three weeks of passing runs. The workflow now checks auth and the PIN-login
   preconditions as well as PostgREST, because sign-in is what actually breaks.
