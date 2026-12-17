@@ -667,3 +667,41 @@ Checked by replaying the migration over the stored program from both places it c
 version 9 (the cloud copy as read on 2026-12-16) and version 10 (after a device has taken the
 calf update). Both end the same: PUSH A 25 sets, PULL A 26, PULL B 27, PUSH B 24, leg days
 untouched, no removed lift back, and a second pass a no-op.
+
+---
+
+## Revision 12 — weighted ab work on the push days, December 2026
+
+Program version 12.
+
+§2.1 cut core work from 24 sets a week to about 6, on the grounds that squats, deadlifts and
+carries load the trunk and that visible abs are mostly a matter of body fat. For a goal that
+includes visible abs, what was left turned out too thin [LOG]:
+
+- 3 to 9 core sets a week over the seven weeks from 2026-11-02, three of them a week of
+  carries, which load the trunk but do little to grow the abs;
+- one ab movement, the hanging leg raise, unweighted;
+- every set logged at 20 reps for six sessions running — stopped at a number, not at failure;
+- no loaded ab work since the cable crunch was taken off PULL B after 2026-11-18;
+- the optional ABS day never used.
+
+| Change | Basis |
+|---|---|
+| Cable Crunch added to PUSH A and PUSH B, 3 × 10-15, 90 s rest, last in the session | The abs are muscle and respond to load and proximity to failure like any other; a cable crunch can be loaded in 5 lb steps, which a leg raise cannot. No trial compares ab set counts or ab exercises for growth (injury report, exercise table), so this rests on the general dose-response evidence, not on an ab-specific finding [⚠ judgement] |
+
+Direct ab sets go from 6 a cycle to 12: 4.5 a week to 9 at 4.5 sessions, on four days of the
+six. Counting the carry, core goes from 9 a cycle to 15 — 11.3 a week at 4.5 sessions, inside
+the 4-12 band; at five sessions or more it reads just above the band, which means low return,
+not harm (§ bands). The band is left as it is.
+
+Not changed: the hanging leg raises, the carry, the ABS day, the leg and pull days. PULL B
+stays without the crunch for anyone who deleted it there. The leg raises need no program
+change, only sets taken to failure.
+
+PUSH A goes to 28 sets and PUSH B to 27. The crunch can be alternated with the calf raise that
+precedes it — unrelated muscles, so no cost to either (hypertrophy report, set structures).
+
+Checked by replaying the migration over the stored program from version 9 (the cloud copy as
+read on 2026-12-16) and from version 11: both end with the crunch last on each push day after
+the calf raise, no other row changed by this revision, no removed lift back, and a second
+pass a no-op.
