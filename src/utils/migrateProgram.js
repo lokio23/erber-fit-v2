@@ -3,7 +3,7 @@ import { DEFAULT_PROGRAM, EXERCISE_LIBRARY } from '../data/workouts'
 // 8 is skipped on purpose. Revision 8 in docs/PROGRAM-AUDIT.md changed how the log is
 // read and left the program alone, so there was nothing to migrate; skipping it keeps
 // the numbers here and in that document the same.
-export const PROGRAM_VERSION = 9
+export const PROGRAM_VERSION = 10
 
 // The default program, stamped as current. Anything that hands out a fresh program
 // must use this rather than DEFAULT_PROGRAM itself. An unstamped program reads as
@@ -132,6 +132,30 @@ const REVISION_9 = {
   },
 }
 
+// v10 — calves on the push days. See docs/PROGRAM-AUDIT.md, Revision 10.
+//
+// Every planned calf set was being done, and calves still measured 6.5 sets a week
+// against a floor of 10: they were only on the leg days, and a leg day comes round
+// about one and a half times a week. Three sets on each push day make it 16 a cycle.
+//
+// The lift itself arrives through the default merge, like any new default, so a day it
+// was deleted from stays without it. The merge places a new lift after the last default
+// it recognises, which on a customised day is the middle. This says where it belongs:
+// last, after the pressing.
+const REVISION_10_LAST = {
+  friday: ['standing_calf_raise'],
+  monday: ['standing_calf_raise'],
+}
+
+function moveLast(day, ids) {
+  if (ids.length === 0) return day
+  const exercises = day.exercises || []
+  return {
+    ...day,
+    exercises: [...exercises.filter(e => !ids.includes(e.id)), ...exercises.filter(e => ids.includes(e.id))],
+  }
+}
+
 // Library entries carry muscleGroups for the picker; program entries don't.
 function fromLibrary(id) {
   const found = EXERCISE_LIBRARY.find(e => e.id === id)
@@ -254,6 +278,15 @@ export function migrateProgram(prog) {
   if (from < 9) {
     for (const [dayKey, spec] of Object.entries(REVISION_9)) {
       if (next[dayKey]) next[dayKey] = applyRevision(next[dayKey], spec)
+    }
+  }
+
+  if (from < 10) {
+    for (const [dayKey, ids] of Object.entries(REVISION_10_LAST)) {
+      if (!next[dayKey]) continue
+      // Only a lift this update brought in. One the user already had stays where they put it.
+      const had = (prog[dayKey]?.exercises || []).map(e => e.id)
+      next[dayKey] = moveLast(next[dayKey], ids.filter(id => !had.includes(id)))
     }
   }
 

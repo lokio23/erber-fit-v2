@@ -591,3 +591,39 @@ Not changed: the PUSH A shoulder press, the abs day, set counts other than the d
 Checked by replaying the migration over the stored program as it stood on 2026-12-16: those
 twelve rows changed and nothing else did, no removed lift came back, and a second pass was a
 no-op.
+
+---
+
+## Revision 10 — calves on the push days, December 2026
+
+Program version 10.
+
+Measured over the four full weeks from 2026-11-16, calves got **6.5 sets a week** against a
+floor of 10 — the only muscle no earlier revision was closing. The planned calf sets were not
+being skipped: all five were logged on nearly every leg day since October [LOG]. The shortfall
+is where they sit. Calves were on the two leg days only, and at 4.5 sessions a week a leg day
+comes round about one and a half times.
+
+| Change | Basis |
+|---|---|
+| Standing Calf Raise added to PUSH A and PUSH B, 3 × 10-15, 90 s rest, last in the session | 10 sets a cycle becomes 16. At 4.5 sessions a week that is 12 a week, the dose that beat 6 in the one calf-volume trial (Kassiano 2024, §10.2) [RCT]. The standing raise is the best-supported calf lift (Kinoshita 2023, §10.2) [RCT] |
+| Leg days left at 5 sets | Longer leg days would not fix a frequency problem, and LEGS B is already the longest session [LOG] |
+
+| Sessions a week | Calf sets before | After |
+|---|---|---|
+| 3 | 5 | 8 |
+| 4.5 | 7.5 | 12 |
+| 6 | 10 | 16 |
+
+Why the push days and not the pull days [⚠ judgement]: either choice trains calves on two
+consecutive days once a cycle, because every push day follows a leg day and every pull day
+precedes one. The push days are the shorter sessions (21 and 25 sets against 24 and 26).
+
+Not changed: the rep range, the leg days, any other lift. Still open, and not a program matter:
+every calf set in the log shows the same reps (335 × 12 five times) while the weight rose from
+190 to 335 in three weeks, which reads as sets stopping well short of failure or being logged
+afterwards.
+
+Checked by replaying the migration over the stored program as it stood on 2026-12-16: one row
+added to each push day, last in the day; no other row changed on any day, no removed lift came
+back, tombstones unchanged, and a second pass was a no-op.

@@ -41,6 +41,8 @@ export const DEFAULT_PROGRAM = {
       { id: 'machine_shoulder_press', name: 'Machine Shoulder Press', sets: 3, repsMin: 10, repsMax: 12, restSeconds: 120, isBuiltIn: true, isCompound: true },
       { id: 'ez_bar_skullcrusher', name: 'EZ Bar Skullcrusher', sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90, isBuiltIn: true, isCompound: false },
       { id: 'cable_pushdown', name: 'Cable Pushdown', sets: 3, repsMin: 15, repsMax: 20, restSeconds: 90, isBuiltIn: true, isCompound: false },
+      // Calves on the push days too: see Revision 10 in docs/PROGRAM-AUDIT.md.
+      { id: 'standing_calf_raise', name: 'Standing Calf Raise', sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90, isBuiltIn: true, isCompound: false },
     ],
   },
   tuesday: {
@@ -92,6 +94,8 @@ export const DEFAULT_PROGRAM = {
       { id: 'cable_lateral_raise', name: 'Cable Lateral Raise', sets: 3, repsMin: 15, repsMax: 20, restSeconds: 90, isBuiltIn: true, isCompound: false },
       { id: 'overhead_cable_tricep_ext', name: 'Overhead Cable Tricep Extension', sets: 3, repsMin: 12, repsMax: 15, restSeconds: 90, isBuiltIn: true, isCompound: false },
       { id: 'face_pull', name: 'Face Pull', sets: 3, repsMin: 12, repsMax: 15, restSeconds: 90, isBuiltIn: true, isCompound: false },
+      // Calves on the push days too: see Revision 10 in docs/PROGRAM-AUDIT.md.
+      { id: 'standing_calf_raise', name: 'Standing Calf Raise', sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90, isBuiltIn: true, isCompound: false },
     ],
   },
   saturday: {
