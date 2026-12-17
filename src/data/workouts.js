@@ -43,6 +43,8 @@ export const DEFAULT_PROGRAM = {
       { id: 'cable_pushdown', name: 'Cable Pushdown', sets: 3, repsMin: 15, repsMax: 20, restSeconds: 90, isBuiltIn: true, isCompound: false },
       // Calves on the push days too: see Revision 10 in docs/PROGRAM-AUDIT.md.
       { id: 'standing_calf_raise', name: 'Standing Calf Raise', sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90, isBuiltIn: true, isCompound: false },
+      // Weighted ab work on the push days: see Revision 12 in docs/PROGRAM-AUDIT.md.
+      { id: 'cable_crunch', name: 'Cable Crunch', sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90, isBuiltIn: true, isCompound: false, isCore: true },
     ],
   },
   tuesday: {
@@ -98,6 +100,8 @@ export const DEFAULT_PROGRAM = {
       { id: 'face_pull', name: 'Face Pull', sets: 3, repsMin: 12, repsMax: 15, restSeconds: 90, isBuiltIn: true, isCompound: false },
       // Calves on the push days too: see Revision 10 in docs/PROGRAM-AUDIT.md.
       { id: 'standing_calf_raise', name: 'Standing Calf Raise', sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90, isBuiltIn: true, isCompound: false },
+      // Weighted ab work on the push days: see Revision 12 in docs/PROGRAM-AUDIT.md.
+      { id: 'cable_crunch', name: 'Cable Crunch', sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90, isBuiltIn: true, isCompound: false, isCore: true },
     ],
   },
   saturday: {

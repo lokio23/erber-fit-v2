@@ -3,7 +3,7 @@ import { DEFAULT_PROGRAM, EXERCISE_LIBRARY } from '../data/workouts'
 // 8 is skipped on purpose. Revision 8 in docs/PROGRAM-AUDIT.md changed how the log is
 // read and left the program alone, so there was nothing to migrate; skipping it keeps
 // the numbers here and in that document the same.
-export const PROGRAM_VERSION = 11
+export const PROGRAM_VERSION = 12
 
 // The default program, stamped as current. Anything that hands out a fresh program
 // must use this rather than DEFAULT_PROGRAM itself. An unstamped program reads as
@@ -173,6 +173,27 @@ const REVISION_11 = {
   friday: { remove: ['chest_dip'] },
 }
 
+// v12 — weighted ab work on the push days. See docs/PROGRAM-AUDIT.md, Revision 12.
+//
+// The first audit cut core work to about six sets a week. As trained, that came to
+// three to nine sets of unweighted leg raises, every set stopped at twenty. A cable
+// crunch on each push day adds six loaded sets a cycle. Like the calf raise, it comes
+// in through the default merge and belongs last.
+const REVISION_12_LAST = {
+  friday: ['cable_crunch'],
+  monday: ['cable_crunch'],
+}
+
+// Puts the lifts an update brought in at the end of their day, in `next`. One the user
+// already had in `stored` stays where they put it.
+function placeLast(stored, next, spec) {
+  for (const [dayKey, ids] of Object.entries(spec)) {
+    if (!next[dayKey]) continue
+    const had = (stored[dayKey]?.exercises || []).map(e => e.id)
+    next[dayKey] = moveLast(next[dayKey], ids.filter(id => !had.includes(id)))
+  }
+}
+
 // Library entries carry muscleGroups for the picker; program entries don't.
 function fromLibrary(id) {
   const found = EXERCISE_LIBRARY.find(e => e.id === id)
@@ -298,20 +319,15 @@ export function migrateProgram(prog) {
     }
   }
 
-  if (from < 10) {
-    for (const [dayKey, ids] of Object.entries(REVISION_10_LAST)) {
-      if (!next[dayKey]) continue
-      // Only a lift this update brought in. One the user already had stays where they put it.
-      const had = (prog[dayKey]?.exercises || []).map(e => e.id)
-      next[dayKey] = moveLast(next[dayKey], ids.filter(id => !had.includes(id)))
-    }
-  }
+  if (from < 10) placeLast(prog, next, REVISION_10_LAST)
 
   if (from < 11) {
     for (const [dayKey, spec] of Object.entries(REVISION_11)) {
       if (next[dayKey]) next[dayKey] = applyRevision(next[dayKey], spec)
     }
   }
+
+  if (from < 12) placeLast(prog, next, REVISION_12_LAST)
 
   next._version = PROGRAM_VERSION
   return next
