@@ -38,6 +38,8 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          # The user id allowed to make PINs for friends. Unset: the Friends card is hidden.
+          VITE_OWNER_ID: ${{ secrets.VITE_OWNER_ID }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

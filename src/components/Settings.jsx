@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react'
 import { Download, Upload, Volume2, VolumeX, Smartphone, Zap, LogOut, Cloud, CloudOff, RefreshCw, WifiOff, RotateCcw } from 'lucide-react'
 import { useWorkout } from '../WorkoutContext'
-import { supabase } from '../lib/supabase'
+import { authClient, OWNER_ID } from '../lib/supabase'
+import { isOwner } from '../utils/accounts'
+import FriendsCard from './FriendsCard'
 import { isDeloadActive, isProgressStalled, getTodayStr, getDateStrFromNow, formatDate } from '../utils/calculations'
 import { mergeSessions } from '../utils/mergeSessions'
 import { migrateProgram, CURRENT_DEFAULT_PROGRAM } from '../utils/migrateProgram'
@@ -82,7 +84,7 @@ export default function Settings() {
 
       <div className="px-4 space-y-2">
         {/* Account / Cloud Sync */}
-        {supabase && (
+        {authClient && (
           <SettingCard>
             {user ? (
               <div className="space-y-3">
@@ -118,6 +120,9 @@ export default function Settings() {
             )}
           </SettingCard>
         )}
+
+        {/* Making PINs for other people — the owner only */}
+        {isOwner(user, OWNER_ID) && <FriendsCard />}
 
         {/* Unit toggle */}
         <SettingCard>
@@ -394,15 +399,16 @@ function SettingsPinLogin({ signIn }) {
     <div className="space-y-3">
       <div>
         <p className="text-sm font-body font-medium text-text">Cloud Backup</p>
-        <p className="text-xs font-mono text-muted mt-0.5">Enter a PIN to sync your data</p>
+        <p className="text-xs font-mono text-muted mt-0.5">Enter your PIN to sync your data</p>
       </div>
       <form onSubmit={handleSubmit} className="flex gap-2">
         <input
           type="text"
           inputMode="numeric"
           value={pin}
-          onChange={(e) => setPin(e.target.value)}
+          onChange={(e) => { setPin(e.target.value); setError('') }}
           placeholder="Enter PIN"
+          aria-label="PIN"
           className="flex-1 bg-bg border border-border rounded-lg px-3 py-2 text-sm font-mono text-text text-center focus:outline-none focus:border-accent/50"
         />
         <button
@@ -413,7 +419,7 @@ function SettingsPinLogin({ signIn }) {
           {submitting ? '...' : 'Sync'}
         </button>
       </form>
-      {error && <p className="text-xs font-mono text-red-400">{error}</p>}
+      {error && <p role="alert" className="text-xs font-mono text-red-400">{error}</p>}
     </div>
   )
 }

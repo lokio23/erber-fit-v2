@@ -315,6 +315,16 @@ Ordered by value, not urgency.
 - [ ] Fonts have no offline fallback — they come from Google Fonts and the service worker
       deliberately leaves cross-origin requests to the network.
 - [ ] PIN auth derives the password deterministically from the PIN, so 4-digit PINs are enumerable.
+      PINs made in the Friends card are eight digits; the original account's is not.
+- [ ] **Sign-ups are still open at the server.** The app no longer creates an account from the
+      sign-in box (December 2026), but the project accepts sign-ups from anyone holding the
+      public key, which every copy of the app carries. Closing it means turning sign-ups off in
+      Supabase and creating accounts server-side. Chosen not to, for a handful of friends.
+- [ ] **Two accounts on one phone mix their data.** Local data is not tied to an account: sign
+      out, sign in with another PIN, and what is on the phone is merged into that account and
+      uploaded. Before friends existed this needed a mistyped PIN; now the natural way to hit
+      it is trying a friend's new PIN on your own phone first. Until there is a clean start on
+      account change: never sign in to a friend's PIN on a phone that holds your own data.
 - [ ] **Sync can overwrite a local correction.** `mergeSessions` keeps the copy with more logged
       sets; on a tie the incoming one wins. So fixing a rep count, tapping reps-left or swapping
       an exercise — none of which change the set count — loses to an older remote copy on the
@@ -412,8 +422,21 @@ Kept short deliberately; the point is that the list above is the live one.
   (Project Settings → General); the CLI offers only `delete`, which is irreversible, so do not
   reach for the CLI here.
 
+- **Accounts are made in one place.** Signing in only signs in; a PIN with no account is told
+  "Account doesn't exist". New accounts come from Settings → Friends → New PIN, which only the
+  owner sees. The owner is named by Supabase user id in the `VITE_OWNER_ID` repository secret,
+  read at build time; if it is missing the card is hidden from everyone and nobody can be
+  added, which is the safe way for it to fail. The card needs sign-ups enabled and email
+  confirmation off in Supabase — the same two settings the keepalive already checks. The
+  reasoning is at the top of [`src/utils/accounts.js`](../src/utils/accounts.js).
+- **The owner's settings hold every friend's PIN.** That list is the only way back in for a
+  friend who forgets theirs — there is no email behind an account, so no reset. It also means
+  an exported backup file contains those PINs. Treat the file accordingly.
+
 - **Test in the offline build, never the ordinary one.** `npm run dev:offline` runs with no
-  Supabase client on its own port, so it has no sign-in, no sync and its own storage. On
+  Supabase client on its own port, so it has no sync and its own storage. Sign-in there is an
+  in-memory stand-in ([`src/lib/offlineAuth.js`](../src/lib/offlineAuth.js)): one made-up owner
+  account, PIN 1111, forgotten on reload, so the Friends card can be tried by hand. On
   2026-12-05 made-up workouts were seeded into the ordinary dev build, which turned out to be
   signed in to the real account; they were merged with the real sessions and synced. Nothing
   was lost, because the merge keeps whichever copy of a session has more sets — which was luck
