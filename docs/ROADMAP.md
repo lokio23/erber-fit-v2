@@ -251,6 +251,35 @@ fat. The training log cannot see any of that, so the Progress tab gained a Body 
 
 ---
 
+## Stage 1.9 — A Progress tab that shows progress (December 2026)
+
+The tab had grown to eleven screens of cards in the order they were built: the strength chart
+sat five screens down behind a picker that listed 53 lifts in first-logged order, several by
+raw id.
+
+- [x] One answer first: the average change across every lift in the program, each compared
+      only with itself, with the weekly line behind it. Split by push, pull and legs.
+- [x] Three periods: 30 days, the current run (since the last break of three weeks or more),
+      all time.
+- [x] Every lift in one list — ranked by gain or A–Z, filtered by group, searchable, with
+      lifts no longer in the program behind a toggle. A lift's page holds its last session,
+      next target, history chart (weight / reps / estimated max), recent sessions and best.
+- [x] Training-day grid, one column per week.
+- [x] Weigh-ins, next weights and the four-week muscle table are still on the tab, folded.
+      Removed: this-week muscle bars (the table has that column), weekly total sets, the
+      Personal Records list (best-ever is on each lift's page).
+
+The arithmetic is in `src/utils/progress.js`. Two rules there exist because of what the real
+log looks like, and both are tested against it: a single session far off both its neighbours
+is ignored (a 40 lb bench entry between 165s), and a lift whose numbers jump or fall by more
+than a threshold between sessions restarts its comparison there (hack squat logged with and
+without the sled, dips going from weighted to bodyweight).
+
+Known limit: a change of equipment that arrives in steps smaller than the threshold is not
+caught. Romanian deadlift went from 75 lb dumbbells (logged per hand) to a 155 lb barbell
+over two sessions and reads as a far bigger gain than it was. Fixing that needs a way to
+mark where a lift's logging changed.
+
 ## Stage 2 — Exercise variety
 
 **Designed in detail in [VARIATION-DESIGN.md](VARIATION-DESIGN.md) — read that first.**

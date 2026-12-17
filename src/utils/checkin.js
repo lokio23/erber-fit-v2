@@ -16,12 +16,14 @@ export const HELD_WITHIN = 0.025 // a change smaller than 2.5% is a lift held, n
 // One number for how a lift went in a session. The weight most sets were done at, and
 // the AVERAGE reps done there, as an Epley estimate, so 185 x 8 and 190 x 6 can be
 // compared. A bodyweight lift has no load to scale, so it is just its reps.
+// sessionWork returns that number with the weight and reps behind it, for the Progress
+// tab, which shows both; it must score a session exactly as this file does.
 //
 // The average, not the weakest set and not the best. Sets taken near the limit lose reps
 // from first to last — 10, 8, 7, 7 is harder work than 8, 8, 8, 8, not worse. Scoring by
 // the weakest set would mark a lift "down" the week its sets started being pushed
 // properly; scoring by the best would reward one good set and ignore the rest.
-function sessionScore(exercise) {
+export function sessionWork(exercise) {
   const done = (exercise.sets || []).filter(s => s.completed)
   if (done.length === 0) return null
   const counts = new Map()
@@ -32,7 +34,16 @@ function sessionScore(exercise) {
   }
   const atWeight = done.filter(s => s.weight === weight)
   const reps = atWeight.reduce((sum, s) => sum + s.reps, 0) / atWeight.length
-  return weight > 0 ? weight * (1 + reps / 30) : reps
+  return {
+    weight,
+    reps,
+    topReps: Math.max(...atWeight.map(s => s.reps)),
+    score: weight > 0 ? weight * (1 + reps / 30) : reps,
+  }
+}
+
+function sessionScore(exercise) {
+  return sessionWork(exercise)?.score ?? null
 }
 
 // Every lift trained both lately and in the four weeks before, sorted into up, held and
