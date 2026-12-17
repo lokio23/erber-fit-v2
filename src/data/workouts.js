@@ -114,9 +114,10 @@ export const DEFAULT_PROGRAM = {
       { id: 'barbell_row', name: 'Barbell Bent-Over Row', sets: 3, repsMin: 6, repsMax: 8, restSeconds: 180, isBuiltIn: true, isCompound: true },
       { id: 'seated_cable_row', name: 'Seated Cable Row (wide grip)', sets: 3, repsMin: 10, repsMax: 12, restSeconds: 120, isBuiltIn: true, isCompound: true },
       { id: 'face_pull', name: 'Face Pull', sets: 3, repsMin: 12, repsMax: 15, restSeconds: 90, isBuiltIn: true, isCompound: false },
-      { id: 'incline_db_curl', name: 'Incline Dumbbell Curl', sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90, isBuiltIn: true, isCompound: false },
       // Side delts on the pull days, where pulling leaves them fresh: Revision 11 in docs/PROGRAM-AUDIT.md.
+      // Ahead of the curls since Revision 13: what comes last is what a short session loses.
       { id: 'cable_lateral_raise', name: 'Cable Lateral Raise', sets: 3, repsMin: 15, repsMax: 20, restSeconds: 90, isBuiltIn: true, isCompound: false },
+      { id: 'incline_db_curl', name: 'Incline Dumbbell Curl', sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90, isBuiltIn: true, isCompound: false },
       { id: 'hanging_leg_raise', name: 'Hanging Leg Raise', sets: 3, repsMin: 15, repsMax: 25, restSeconds: 90, isBuiltIn: true, isCompound: false, isCore: true },
     ],
   },

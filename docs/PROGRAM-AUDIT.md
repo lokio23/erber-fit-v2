@@ -705,3 +705,46 @@ Checked by replaying the migration over the stored program from version 9 (the c
 read on 2026-12-16) and from version 11: both end with the crunch last on each push day after
 the calf raise, no other row changed by this revision, no removed lift back, and a second
 pass a no-op.
+
+---
+
+## Revision 13 — three lifts moved earlier, December 2026
+
+Program version 13. No lift, set count, rep range or rest changes: order only.
+
+What the evidence says about order (hypertrophy report, set structures; Nunes 2021, 11 studies):
+
+- Order has no measurable effect on growth (pooled effect 0.03) [META].
+- Strength improves most on what is trained first; multi-joint lifts gain more strength when
+  they come before single-joint work (effect 0.32) [META].
+- Pre-exhausting a muscle before a compound lift offers no advantage (Fisher 2014; Trindade
+  2019) [RCT].
+- What comes last is what a shortened session loses [⚠ inference, same report].
+- Heavy barbell and spine-loaded lifts are the ones to do fresh: expert logic consistent with
+  the accident data, not a tested protocol (injury report) [⚠ judgement].
+
+Measured against that, PUSH A, PULL B and LEGS B needed nothing. Three days had one lift out
+of place:
+
+| Day | Change | Why |
+|---|---|---|
+| PUSH B | Flat Dumbbell Press from seventh to second, after the incline press | It followed six sets of triceps isolation, so the triceps set its limit [META, strength]. The log shows it done late too |
+| LEGS A | Romanian Deadlift from third to second, after the squat | The lagging lift of the session (155 × 12 against a 225 × 9 squat), spine-loaded, and it followed seven quad sets. Also separates squat and leg press. LEGS B already had it second |
+| PULL A | Cable Lateral Raise ahead of the curls; EZ Bar Curl after the incline curl, Hanging Leg Raise last | Side delts were the muscle under its floor and biceps have volume to spare, so the raise should not be the one a short session loses. The curl sat after the leg raise in the plan; the log shows it was already being done before it |
+
+Considered and left: Hip Thrust on LEGS B comes after two isolation lifts. Glutes are at 18
+sets a week and order does not change growth, so it stays.
+
+Warm-up, for the record and not changed: the eight general warm-up sets the app lists have no
+support for performance (Ribeiro 2014) and no injury evidence either way; reviewers recommend
+ramp-up sets on the first heavy lift only (Iversen 2021).
+
+How it is applied: each move takes a lift up to directly follow another, and only ever
+earlier. A day that lacks either lift, or already has the lift ahead of that point, is left
+alone. The default PULL A takes the same lateral-raise move; the default PUSH B and LEGS A
+have no flat press or leg press and were already in this order.
+
+Checked by replaying the migration over the stored program from version 9 and from version
+12: both end in the same order, with every lift's sets, reps and rest unchanged, no lift added
+or lost, tombstones unchanged, three days reordered and five untouched, and a second pass a
+no-op.
