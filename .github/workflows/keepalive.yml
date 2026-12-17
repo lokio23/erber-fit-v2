@@ -7,14 +7,22 @@ name: Keep Supabase awake
 # `user_data` table vanished around 2026-09-26, and the whole project was found
 # paused on 2026-11-11 after ~6 weeks idle, which is why sign-in was broken.
 #
-# A real query every few days counts as activity and keeps the project awake.
+# A real query every day counts as activity and keeps the project awake.
+#
+# It was every three days until 2026-12-14, when a scheduled run got an HTTP 526 error
+# page whose host was "…hibernation-pool-us-west-1.supabase.com". The run before it was
+# three days earlier and the app had not been opened in between, so three quiet days
+# was enough for the project to be put to sleep — well short of the week assumed above.
+# The project answered normally afterwards, which fits "the first request wakes it and
+# fails". That reading is an inference from one run, not something Supabase documents.
+# Two changes follow from it: run daily, and retry before calling it a failure.
 # Note: GitHub disables scheduled workflows after 60 days with no repo commits,
 # and emails the owner first. If sign-in breaks again, check this workflow is
 # still enabled before assuming the project itself is at fault.
 
 on:
   schedule:
-    - cron: '17 9 */3 * *'   # every 3 days, 09:17 UTC
+    - cron: '17 9 * * *'   # daily, 09:17 UTC (GitHub often starts it hours late)
   workflow_dispatch:
 
 jobs:
@@ -30,19 +38,35 @@ jobs:
 
           # RLS means an anonymous select returns an empty array, not rows — the
           # point is that the query reaches Postgres at all.
-          code=$(curl -sS -o /tmp/body -w '%{http_code}' --max-time 30 \
-            "$SUPABASE_URL/rest/v1/user_data?select=user_id&limit=1" \
-            -H "apikey: $SUPABASE_ANON_KEY" \
-            -H "Authorization: Bearer $SUPABASE_ANON_KEY")
+          #
+          # Up to six tries, 30 seconds apart. A sleeping project fails the request
+          # that wakes it, so one bad answer is not yet a problem; six in a row over
+          # three minutes is. `|| true` because a refused connection makes curl exit
+          # non-zero, and under `set -e` that would end the step before any retry.
+          for attempt in 1 2 3 4 5 6; do
+            code=$(curl -sS -o /tmp/body -w '%{http_code}' --max-time 30 \
+              "$SUPABASE_URL/rest/v1/user_data?select=user_id&limit=1" \
+              -H "apikey: $SUPABASE_ANON_KEY" \
+              -H "Authorization: Bearer $SUPABASE_ANON_KEY" || true)
 
-          echo "HTTP $code"
-          cat /tmp/body
-          echo
+            echo "Attempt $attempt: HTTP $code"
+            if [ "$code" = "200" ]; then
+              cat /tmp/body
+              echo
+              if [ "$attempt" != "1" ]; then
+                echo "::warning::Supabase needed $attempt tries to answer — it was probably asleep. Sign-in may have been failing until now."
+              fi
+              exit 0
+            fi
 
-          if [ "$code" != "200" ]; then
-            echo "::error::Supabase did not answer with 200 — the project may be paused, or public.user_data may be missing (see supabase/schema.sql)."
-            exit 1
-          fi
+            # An error page can be a few hundred lines of HTML; the top is enough.
+            head -c 600 /tmp/body 2>/dev/null || true
+            echo
+            if [ "$attempt" != "6" ]; then sleep 30; fi
+          done
+
+          echo "::error::Supabase did not answer with 200 in six tries over three minutes — the project may be paused, or public.user_data may be missing (see supabase/schema.sql)."
+          exit 1
 
       # WHY THIS SECOND CHECK EXISTS
       # On 2026-12-04 the project needed restoring while every keepalive run for
@@ -61,18 +85,27 @@ jobs:
         run: |
           set -euo pipefail
 
-          code=$(curl -sS -o /tmp/auth -w '%{http_code}' --max-time 30 \
-            "$SUPABASE_URL/auth/v1/health" \
-            -H "apikey: $SUPABASE_ANON_KEY")
+          # Auth can come up after the database, and 502 means still starting, so
+          # this waits the same way the step above does.
+          for attempt in 1 2 3 4 5 6; do
+            code=$(curl -sS -o /tmp/auth -w '%{http_code}' --max-time 30 \
+              "$SUPABASE_URL/auth/v1/health" \
+              -H "apikey: $SUPABASE_ANON_KEY" || true)
 
-          echo "HTTP $code"
-          cat /tmp/auth
-          echo
+            echo "Attempt $attempt: HTTP $code"
+            if [ "$code" = "200" ]; then
+              cat /tmp/auth
+              echo
+              exit 0
+            fi
 
-          if [ "$code" != "200" ]; then
-            echo "::error::Auth did not answer with 200 — PIN sign-in is probably broken even if the database is fine."
-            exit 1
-          fi
+            head -c 600 /tmp/auth 2>/dev/null || true
+            echo
+            if [ "$attempt" != "6" ]; then sleep 30; fi
+          done
+
+          echo "::error::Auth did not answer with 200 in six tries — PIN sign-in is probably broken even if the database is fine."
+          exit 1
 
       # Sign-in also breaks silently if email confirmation is ever switched back
       # on, because the app maps a PIN to <pin>@erberfit.app and nobody can

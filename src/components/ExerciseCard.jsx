@@ -4,7 +4,7 @@ import SetLogger from './SetLogger'
 import FormGuide from './FormGuide'
 import SwapSheet from './SwapSheet'
 import { getSwapOptions } from '../utils/substitution'
-import { getLoadNote } from '../data/loadConventions'
+import { getLoadNote, isTimed } from '../data/loadConventions'
 import { useWorkout } from '../WorkoutContext'
 import { formatRepRange, formatRestTime, findPR, getLastSessionSets, calcEstimated1RM, getTodayStr } from '../utils/calculations'
 import { DEFAULT_STEP, STEP_OPTIONS, recommend, exerciseHistory, goalsForWeight, describe, effortTarget, engineOptions } from '../utils/progression'
@@ -99,7 +99,8 @@ export default function ExerciseCard({ exercise, sessionExercise, sessionId, onS
       exercise.isCompound, settings.weightSteps, settings.bodyweight, settings.maxDumbbell, readOnly, isWarmup])
 
   const advice = useMemo(() => describe(rec, settings.unit), [rec, settings.unit])
-  const effort = useMemo(() => (isWarmup ? null : effortTarget(exercise)), [exercise, isWarmup])
+  // No "reps left" advice for a lift held for time — there are no reps to leave.
+  const effort = useMemo(() => (isWarmup || isTimed(exercise) ? null : effortTarget(exercise)), [exercise, isWarmup])
 
   const completedSets = sessionExercise?.sets || []
   const targetSets = exercise.sets
@@ -250,7 +251,7 @@ export default function ExerciseCard({ exercise, sessionExercise, sessionId, onS
               </p>
             )}
             <p className="text-xs font-mono text-muted mt-1">
-              {exercise.sets}×{formatRepRange(exercise.repsMin, exercise.repsMax)}
+              {exercise.sets}×{formatRepRange(exercise.repsMin, exercise.repsMax)}{isTimed(exercise) ? ' sec' : ''}
               {isWarmup ? '' : ` · ${formatRestTime(exercise.restSeconds)} rest`}
             </p>
           </div>
@@ -275,9 +276,11 @@ export default function ExerciseCard({ exercise, sessionExercise, sessionId, onS
         {/* Tags */}
         {!isWarmup && (
           <div className="flex flex-wrap gap-1.5 mt-2.5">
-            <span className="text-[10px] font-mono text-muted/70 bg-bg px-2 py-0.5 rounded">
-              {effort.label}
-            </span>
+            {effort && (
+              <span className="text-[10px] font-mono text-muted/70 bg-bg px-2 py-0.5 rounded">
+                {effort.label}
+              </span>
+            )}
             {exercise.isCompound && exercise.restSeconds >= 180 && (
               <span className="text-[10px] font-mono text-accent-secondary/70 bg-accent-secondary/5 px-2 py-0.5 rounded">
                 Full rest — do not skip
@@ -424,6 +427,7 @@ export default function ExerciseCard({ exercise, sessionExercise, sessionId, onS
                   onRemove={() => handleRemoveSet(i)}
                   disabled={!weightSet}
                   unit={settings.unit}
+                  repsLabel={isTimed(exercise) ? 'sec' : 'reps'}
                 />
               )
             })}
@@ -432,7 +436,7 @@ export default function ExerciseCard({ exercise, sessionExercise, sessionId, onS
             )}
 
             {/* One optional tap once the exercise is done. It sharpens next time's goal. */}
-            {allSetsComplete && sessionId && (
+            {allSetsComplete && sessionId && effort && (
               <div className="flex items-center gap-1.5 pt-1.5 pl-1">
                 <span className="text-[10px] font-mono text-muted/60 mr-1">Reps left on that last set?</span>
                 {EFFORT_OPTIONS.map(option => {

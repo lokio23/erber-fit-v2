@@ -220,6 +220,12 @@ fat. The training log cannot see any of that, so the Progress tab gained a Body 
       the last seven days, because the scale moves a couple of pounds a day on water alone.
 - [x] **Rate per week**, from a line fitted through the last four weeks, so it reads the same
       for daily and weekly weigh-ins. Judged against 0.5–1% of bodyweight a week.
+- [x] **No verdict until there is a trend: four weigh-ins across two weeks.** The first version
+      spoke after two weigh-ins a week apart. In its first ten days of real use it said "down
+      3.2 lb a week — too fast, eat a little more" on four weigh-ins over nine days, and "on
+      track, 1.5 lb a week" two weigh-ins later. Until the threshold is met the card says how
+      much has been logged and nothing about pace, and gives no arrival date. The threshold is
+      a judgement, not a sourced figure.
 - [x] **A goal**, with progress and the date the current rate gets there.
 - [x] **Tape measures**, monthly. Waist and neck plus height give a rough body-fat estimate,
       and from it the weight a 10–12% goal works out to — which is how to tell whether the
@@ -236,6 +242,10 @@ fat. The training log cannot see any of that, so the Progress tab gained a Body 
       circumference method) are widely cited figures taken on trust, and the code says so where
       they are used. A proper review of leaning out — rate of loss, protein in a deficit,
       whether to change volume — is the obvious next piece of evidence work.
+- [ ] **The first tape reading moves the goal.** 2026-12-16: waist 40, neck 16, at 6'0" gives
+      about 25% body fat, good to within three or four points. On that, 190 lb is about 17%,
+      and 10–12% is about 175–179 lb with all lean mass kept. Either the goal weight comes
+      down or 190 is a first stop. Height is saved as 6'0"; 6'1" was the figure given.
 - [ ] Not built, by choice: a protein tracker. And not possible from a web app: reading Apple
       Health directly. An iPhone Shortcut could post weight and sleep to Supabase each morning.
 
@@ -305,6 +315,16 @@ Ordered by value, not urgency.
 - [ ] Fonts have no offline fallback — they come from Google Fonts and the service worker
       deliberately leaves cross-origin requests to the network.
 - [ ] PIN auth derives the password deterministically from the PIN, so 4-digit PINs are enumerable.
+      PINs made in the Friends card are eight digits; the original account's is not.
+- [ ] **Sign-ups are still open at the server.** The app no longer creates an account from the
+      sign-in box (December 2026), but the project accepts sign-ups from anyone holding the
+      public key, which every copy of the app carries. Closing it means turning sign-ups off in
+      Supabase and creating accounts server-side. Chosen not to, for a handful of friends.
+- [ ] **Two accounts on one phone mix their data.** Local data is not tied to an account: sign
+      out, sign in with another PIN, and what is on the phone is merged into that account and
+      uploaded. Before friends existed this needed a mistyped PIN; now the natural way to hit
+      it is trying a friend's new PIN on your own phone first. Until there is a clean start on
+      account change: never sign in to a friend's PIN on a phone that holds your own data.
 - [ ] **Sync can overwrite a local correction.** `mergeSessions` keeps the copy with more logged
       sets; on a tie the incoming one wins. So fixing a rep count, tapping reps-left or swapping
       an exercise — none of which change the set count — loses to an older remote copy on the
@@ -370,6 +390,14 @@ Kept short deliberately; the point is that the list above is the live one.
   itself a risk to the Supabase project: the workflow stops, the project pauses, sign-in breaks.
   If sign-in breaks, check [`keepalive.yml`](../.github/workflows/keepalive.yml) is still
   enabled before suspecting Supabase.
+- **Three quiet days is enough to put the project to sleep.** On 2026-12-14 a scheduled
+  keepalive got an HTTP 526 page from a Supabase "hibernation pool" host. The previous run was
+  three days earlier and the app had not been opened in between. The project answered normally
+  afterwards, and the dashboard status never left ACTIVE_HEALTHY. The reading — the first
+  request wakes it and fails — is an inference from that one run. The workflow now runs daily
+  and retries for three minutes before failing, and warns when it needed more than one try.
+  The app itself does not retry: a sign-in or sync that lands on a sleeping project will fail
+  once and work on the next attempt.
 - **A green keepalive does not mean sign-in works.** On 2026-12-04 the project needed restoring
   after three weeks of passing runs. The workflow now checks auth and the PIN-login
   preconditions as well as PostgREST, because sign-in is what actually breaks.
@@ -394,8 +422,21 @@ Kept short deliberately; the point is that the list above is the live one.
   (Project Settings → General); the CLI offers only `delete`, which is irreversible, so do not
   reach for the CLI here.
 
+- **Accounts are made in one place.** Signing in only signs in; a PIN with no account is told
+  "Account doesn't exist". New accounts come from Settings → Friends → New PIN, which only the
+  owner sees. The owner is named by Supabase user id in the `VITE_OWNER_ID` repository secret,
+  read at build time; if it is missing the card is hidden from everyone and nobody can be
+  added, which is the safe way for it to fail. The card needs sign-ups enabled and email
+  confirmation off in Supabase — the same two settings the keepalive already checks. The
+  reasoning is at the top of [`src/utils/accounts.js`](../src/utils/accounts.js).
+- **The owner's settings hold every friend's PIN.** That list is the only way back in for a
+  friend who forgets theirs — there is no email behind an account, so no reset. It also means
+  an exported backup file contains those PINs. Treat the file accordingly.
+
 - **Test in the offline build, never the ordinary one.** `npm run dev:offline` runs with no
-  Supabase client on its own port, so it has no sign-in, no sync and its own storage. On
+  Supabase client on its own port, so it has no sync and its own storage. Sign-in there is an
+  in-memory stand-in ([`src/lib/offlineAuth.js`](../src/lib/offlineAuth.js)): one made-up owner
+  account, PIN 1111, forgotten on reload, so the Friends card can be tried by hand. On
   2026-12-05 made-up workouts were seeded into the ordinary dev build, which turned out to be
   signed in to the real account; they were merged with the real sessions and synced. Nothing
   was lost, because the merge keeps whichever copy of a session has more sets — which was luck

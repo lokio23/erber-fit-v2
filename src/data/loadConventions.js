@@ -19,6 +19,10 @@ export const CONVENTIONS = {
   added: 'Log ADDED weight only — leave 0 for bodyweight',
   bodyweight: 'Bodyweight — leave the weight at 0',
   seconds: 'Enter seconds in the reps field',
+  // A carry is both: a weight in each hand, held for time. It was filed under
+  // dumbbell_pair, so the card said which dumbbell to log and nothing about the reps
+  // field — and the carry was logged as "5" for a month.
+  carry: 'Log ONE dumbbell. The reps field is seconds held',
 }
 
 // Explicit where the name would guess wrong or say nothing.
@@ -49,7 +53,7 @@ const BY_ID = {
   // Dumbbell pairs the name doesn't flag
   hammer_curl: 'dumbbell_pair', walking_lunges: 'dumbbell_pair',
   bulgarian_split_squat: 'dumbbell_pair', reverse_lunge: 'dumbbell_pair',
-  lateral_lunge: 'dumbbell_pair', step_up: 'dumbbell_pair', farmer_carry: 'dumbbell_pair',
+  lateral_lunge: 'dumbbell_pair', step_up: 'dumbbell_pair', farmer_carry: 'carry',
   spider_curl: 'dumbbell_pair', preacher_curl: 'dumbbell_pair',
   arnold_press: 'dumbbell_pair', rear_delt_fly: 'dumbbell_pair',
   plate_front_raise: 'dumbbell_single', goblet_squat: 'dumbbell_single',
@@ -84,6 +88,12 @@ function inferKey(exercise) {
 export function getLoadConvention(exercise) {
   if (!exercise) return null
   return BY_ID[exercise.id] || inferKey(exercise)
+}
+
+// True when the reps field holds seconds, so the card can label it that way.
+export function isTimed(exercise) {
+  const key = getLoadConvention(exercise)
+  return key === 'seconds' || key === 'carry'
 }
 
 export function getLoadNote(exercise) {

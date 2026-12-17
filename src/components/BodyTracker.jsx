@@ -4,7 +4,7 @@ import { Minus, Plus, Check, ChevronDown } from 'lucide-react'
 import { useWorkout } from '../WorkoutContext'
 import { getTodayStr, formatDate } from '../utils/calculations'
 import {
-  withDefaults, logWeighIn, logTape, setGoal, currentWeight, weeklyRate, trendZone,
+  withDefaults, logWeighIn, logTape, setGoal, currentWeight, weeklyRate, trendZone, trendReadiness,
   goalProgress, latestBodyFat, weightAtBodyFat, tapeChange, LOSS_BAND,
 } from '../utils/body'
 import { liftTrends, weeklyVerdict } from '../utils/checkin'
@@ -53,11 +53,12 @@ export default function BodyTracker() {
   const body = withDefaults(settings.body)
 
   const now = currentWeight(body, today)
+  const trend = trendReadiness(body, today)
   const rate = weeklyRate(body, today)
   const zone = trendZone(rate, now?.weight)
   const progress = goalProgress(body, today)
   const lifts = useMemo(() => liftTrends(sessions, today), [sessions, today])
-  const verdict = weeklyVerdict({ current: now, rate, zone, lifts })
+  const verdict = weeklyVerdict({ current: now, rate, zone, lifts, trend })
   const bodyFat = latestBodyFat(body)
   const loggedToday = body.weighIns.find(e => e.date === today) || null
 
@@ -139,7 +140,7 @@ export default function BodyTracker() {
           <p className={`text-2xl font-mono font-medium ${zone ? ZONE_TEXT[zone] : 'text-muted/40'}`}>
             {rate != null ? `${rate > 0 ? '+' : rate < 0 ? '−' : ''}${fmt(Math.abs(rate))}` : '—'}
           </p>
-          <p className="text-[10px] font-mono text-muted mt-0.5 whitespace-nowrap">{zone ? `lb/wk · ${ZONE_LABEL[zone]}` : 'lb a week'}</p>
+          <p className="text-[10px] font-mono text-muted mt-0.5 whitespace-nowrap">{zone ? `lb/wk · ${ZONE_LABEL[zone]}` : now && !trend.ready ? 'lb/wk · too early' : 'lb a week'}</p>
         </div>
         <div className="text-center">
           <p className="text-2xl font-mono font-medium text-text">{progress ? (progress.reached ? '0' : fmt(progress.toGo)) : '—'}</p>

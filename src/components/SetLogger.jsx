@@ -14,6 +14,7 @@ export default function SetLogger({
   onRemove,
   disabled,
   unit = 'lbs',
+  repsLabel = 'reps',
 }) {
   const [reps, setReps] = useState(prefillReps != null ? String(prefillReps) : '')
   const [rpe, setRpe] = useState(null)
@@ -33,7 +34,7 @@ export default function SetLogger({
       <div className={`flex items-center gap-3 py-2.5 px-3 rounded-lg bg-accent/5 border border-accent/10 ${isPR ? 'ring-1 ring-accent' : ''}`}>
         <span className="text-xs font-mono text-muted w-6 shrink-0">{setNumber}</span>
         <span className="text-sm font-mono text-text flex-1">
-          {completedSet.weight === 0 ? 'BW' : `${completedSet.weight} ${unit}`} × {completedSet.reps}
+          {completedSet.weight === 0 ? 'BW' : `${completedSet.weight} ${unit}`} × {completedSet.reps}{repsLabel === 'sec' ? ' sec' : ''}
         </span>
         {completedSet.rpe && (
           <span className="text-[10px] font-mono text-accent-secondary/80 bg-accent-secondary/10 px-1.5 py-0.5 rounded">
@@ -81,7 +82,7 @@ export default function SetLogger({
             onChange={e => { edited.current = true; setReps(e.target.value) }}
             onKeyDown={e => { if (e.key === 'Enter' && canLog) onLog(repCount, rpe) }}
             placeholder={targetRepsMin === targetRepsMax ? String(targetRepsMin) : `${targetRepsMin}-${targetRepsMax}`}
-            aria-label="Reps"
+            aria-label={repsLabel === 'sec' ? 'Seconds' : 'Reps'}
             className="w-12 bg-bg border border-border rounded px-1 py-1.5 text-sm font-mono text-text placeholder:text-muted/50 focus:outline-none focus:border-accent/50 text-center"
           />
           <button
@@ -93,7 +94,7 @@ export default function SetLogger({
           </button>
         </div>
 
-        <span className="text-[10px] font-mono text-muted/50 shrink-0">reps</span>
+        <span className="text-[10px] font-mono text-muted/50 shrink-0">{repsLabel}</span>
 
         {!showRpe && (
           <button

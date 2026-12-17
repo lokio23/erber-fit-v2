@@ -29,7 +29,7 @@ function version6() {
 
 describe('migrateProgram — leaving things alone', () => {
   it('returns a current program untouched, as the same object', () => {
-    const current = { ...structuredClone(DEFAULT_PROGRAM), _version: 7 }
+    const current = { ...structuredClone(DEFAULT_PROGRAM), _version: PROGRAM_VERSION }
     expect(migrateProgram(current)).toBe(current)
   })
 
@@ -58,7 +58,7 @@ describe('migrateProgram — leaving things alone', () => {
 describe('a fresh program — first launch, or Reset Program Schedule', () => {
   it('is stamped with the current version', () => {
     expect(CURRENT_DEFAULT_PROGRAM._version).toBe(PROGRAM_VERSION)
-    expect(PROGRAM_VERSION).toBe(7)
+    expect(PROGRAM_VERSION).toBe(9)
   })
 
   it('is the default program and nothing else', () => {
@@ -86,8 +86,8 @@ describe('a fresh program — first launch, or Reset Program Schedule', () => {
 describe('migrateProgram — version 6 to 7', () => {
   const migrated = migrateProgram(version6())
 
-  it('stamps the new version', () => {
-    expect(migrated._version).toBe(7)
+  it('stamps the current version', () => {
+    expect(migrated._version).toBe(PROGRAM_VERSION)
   })
 
   it('arrives at exactly the current default program', () => {
@@ -98,8 +98,11 @@ describe('migrateProgram — version 6 to 7', () => {
 
   it('moves the heavy openers from 4-6 to 6-8', () => {
     expect(find(migrated.friday, 'bench_press')).toMatchObject({ repsMin: 6, repsMax: 8 })
-    expect(find(migrated.saturday, 'weighted_pullup')).toMatchObject({ repsMin: 6, repsMax: 8 })
     expect(find(migrated.sunday, 'barbell_squat')).toMatchObject({ repsMin: 6, repsMax: 8 })
+  })
+
+  it('carries the pull-up on through revision 9, to 8-12', () => {
+    expect(find(migrated.saturday, 'weighted_pullup')).toMatchObject({ repsMin: 8, repsMax: 12 })
   })
 
   it('gives the fixed-rep lifts a range to progress through', () => {
@@ -119,6 +122,129 @@ describe('migrateProgram — version 6 to 7', () => {
     expect(migrated.friday.removedIds).toContain('chest_dip')
     expect(migrated.monday.removedIds).toContain('db_chest_fly')
     expect(migrated.wednesday.removedIds).toContain('sumo_deadlift')
+  })
+})
+
+describe('migrateProgram — version 7 to 9, the December audit', () => {
+  // The default program as it stood at version 7.
+  function version7() {
+    const p = structuredClone(DEFAULT_PROGRAM)
+    p._version = 7
+    p.friday.exercises = p.friday.exercises.filter(e => e.id !== 'face_pull')
+    setReps(p.saturday, 'weighted_pullup', 6, 8)
+    setReps(p.saturday, 'face_pull', 15, 20)
+    setReps(p.saturday, 'hanging_leg_raise', 10, 15)
+    setReps(p.sunday, 'standing_calf_raise', 15, 20)
+    setReps(p.wednesday, 'standing_calf_raise', 15, 20)
+    find(p.monday, 'db_lateral_raise_drop').sets = 4
+    return p
+  }
+
+  // The same, with the changes this user had made by hand: a shoulder press in place of
+  // the machine press on PUSH B, a different back half to PULL B, and the one audit
+  // edit that did get made — a face pull on PUSH A, added from the picker.
+  function version7AsUsed() {
+    const p = version7()
+    const press = p.monday.exercises.findIndex(e => e.id === 'machine_shoulder_press')
+    p.monday.exercises[press] = { id: 'seated_db_shoulder_press', name: 'Seated DB Shoulder Press', sets: 3, repsMin: 10, repsMax: 12, restSeconds: 120, isBuiltIn: true, isCompound: true }
+    p.monday.removedIds = ['machine_shoulder_press']
+    p.tuesday.exercises = p.tuesday.exercises.filter(e => !['reverse_pec_deck', 'single_arm_cable_curl', 'cable_crunch'].includes(e.id))
+    p.tuesday.removedIds = ['reverse_pec_deck', 'single_arm_cable_curl', 'cable_crunch']
+    p.tuesday.exercises.push(
+      { id: 'rear_delt_fly', name: 'Rear Delt Fly (DB)', sets: 3, repsMin: 15, repsMax: 20, restSeconds: 60, isBuiltIn: true, isCompound: false },
+      { id: 'hanging_leg_raise', name: 'Hanging Leg Raise', sets: 3, repsMin: 12, repsMax: 15, restSeconds: 90, isBuiltIn: true, isCompound: false, isCore: true },
+      { id: 'farmer_carry', name: 'Farmer Carry', sets: 3, repsMin: 30, repsMax: 60, restSeconds: 90, isBuiltIn: true, isCompound: true, isCore: true },
+    )
+    p.friday.exercises.splice(4, 0, { id: 'face_pull', name: 'Face Pull', sets: 3, repsMin: 15, repsMax: 20, restSeconds: 90, isBuiltIn: true, isCompound: false, pattern: 'rear_delt_fly' })
+    return p
+  }
+
+  it('brings a version 7 default program to exactly the current default', () => {
+    const migrated = migrateProgram(version7())
+    expect(migrated._version).toBe(9)
+    for (const day of DAYS) {
+      expect(migrated[day].exercises, day).toEqual(DEFAULT_PROGRAM[day].exercises)
+    }
+  })
+
+  it('adds the face pull to PUSH A at 12-15', () => {
+    expect(find(migrateProgram(version7()).friday, 'face_pull')).toMatchObject({ sets: 3, repsMin: 12, repsMax: 15 })
+  })
+
+  it('leaves a face pull already on PUSH A where it was put, and only moves its reps', () => {
+    const friday = migrateProgram(version7AsUsed()).friday
+    expect(ids(friday).filter(id => id === 'face_pull')).toHaveLength(1)
+    expect(ids(friday).indexOf('face_pull')).toBe(4)
+    expect(find(friday, 'face_pull')).toMatchObject({ repsMin: 12, repsMax: 15, pattern: 'rear_delt_fly' })
+  })
+
+  it('gives the bodyweight lifts reps to add before any load', () => {
+    const migrated = migrateProgram(version7AsUsed())
+    expect(find(migrated.saturday, 'weighted_pullup')).toMatchObject({ repsMin: 8, repsMax: 12 })
+    expect(find(migrated.saturday, 'hanging_leg_raise')).toMatchObject({ repsMin: 15, repsMax: 25 })
+    expect(find(migrated.tuesday, 'hanging_leg_raise')).toMatchObject({ repsMin: 15, repsMax: 25 })
+  })
+
+  it('moves the rear delt work to 12-15 and the carry to 40-60 seconds', () => {
+    const migrated = migrateProgram(version7AsUsed())
+    expect(find(migrated.saturday, 'face_pull')).toMatchObject({ repsMin: 12, repsMax: 15 })
+    expect(find(migrated.tuesday, 'rear_delt_fly')).toMatchObject({ repsMin: 12, repsMax: 15 })
+    expect(find(migrated.tuesday, 'farmer_carry')).toMatchObject({ repsMin: 40, repsMax: 60 })
+  })
+
+  it('moves the calf raise to 10-15 on both leg days and keeps its five sets', () => {
+    const migrated = migrateProgram(version7AsUsed())
+    for (const day of ['sunday', 'wednesday']) {
+      expect(find(migrated[day], 'standing_calf_raise'), day).toMatchObject({ sets: 5, repsMin: 10, repsMax: 15 })
+    }
+  })
+
+  it('swaps the PUSH B shoulder press for a cable lateral raise, in the same slot', () => {
+    const before = version7AsUsed()
+    const slot = ids(before.monday).indexOf('seated_db_shoulder_press')
+    const monday = migrateProgram(before).monday
+    expect(ids(monday)).not.toContain('seated_db_shoulder_press')
+    expect(ids(monday).indexOf('cable_lateral_raise')).toBe(slot)
+    expect(find(monday, 'cable_lateral_raise')).toMatchObject({ sets: 3, repsMin: 15, repsMax: 20 })
+    expect(monday.removedIds).toContain('seated_db_shoulder_press')
+  })
+
+  it('cuts the lateral raise drop set to two sets', () => {
+    expect(find(migrateProgram(version7AsUsed()).monday, 'db_lateral_raise_drop')).toMatchObject({ sets: 2, repsMin: 15, repsMax: 25 })
+  })
+
+  it('leaves the PUSH A shoulder press alone — only the second press of the week goes', () => {
+    expect(ids(migrateProgram(version7AsUsed()).friday)).toContain('seated_db_shoulder_press')
+  })
+
+  it('does not bring back the default lifts this user had replaced', () => {
+    const migrated = migrateProgram(version7AsUsed())
+    expect(ids(migrated.monday)).not.toContain('machine_shoulder_press')
+    for (const id of ['reverse_pec_deck', 'single_arm_cable_curl', 'cable_crunch']) {
+      expect(ids(migrated.tuesday), id).not.toContain(id)
+    }
+  })
+
+  it('touches nothing else', () => {
+    const before = version7AsUsed()
+    const after = migrateProgram(before)
+    const changed = new Set(['face_pull', 'weighted_pullup', 'hanging_leg_raise', 'rear_delt_fly', 'farmer_carry', 'standing_calf_raise', 'db_lateral_raise_drop', 'seated_db_shoulder_press', 'cable_lateral_raise'])
+    for (const day of DAYS) {
+      const kept = (p) => p[day].exercises.filter(e => !changed.has(e.id))
+      expect(kept(after), day).toEqual(kept(before))
+    }
+    expect(after.friday.exercises.find(e => e.id === 'cable_lateral_raise')).toEqual(before.friday.exercises.find(e => e.id === 'cable_lateral_raise'))
+  })
+
+  it('runs once: a second pass changes nothing', () => {
+    const once = migrateProgram(version7AsUsed())
+    expect(migrateProgram(once)).toBe(once)
+  })
+
+  it('keeps an edit made after the update, across a reload', () => {
+    const edited = structuredClone(migrateProgram(version7AsUsed()))
+    setReps(edited.saturday, 'weighted_pullup', 6, 8)
+    expect(find(migrateProgram(JSON.parse(JSON.stringify(edited))).saturday, 'weighted_pullup')).toMatchObject({ repsMin: 6, repsMax: 8 })
   })
 })
 
@@ -172,8 +298,8 @@ describe('migrateProgram — a program from before versions existed', () => {
   }
   const migrated = migrateProgram(legacy())
 
-  it('applies both revisions and stamps the version', () => {
-    expect(migrated._version).toBe(7)
+  it('applies every revision and stamps the version', () => {
+    expect(migrated._version).toBe(PROGRAM_VERSION)
   })
 
   it('lengthens the 60-second isolation rests', () => {

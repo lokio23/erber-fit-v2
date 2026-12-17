@@ -563,3 +563,31 @@ a main lift could be swapped for a stand-in.
 | With no record at these reps, the starting weight is estimated from the latest session at any reps | Epley, the same arithmetic a weight jump uses. Poor across a large change in reps, so it is labelled an estimate and corrected by the first session [MODEL] |
 | Time away is counted from the lift itself, at any reps | A heavy day last week means the lift is not stale |
 | At the heaviest dumbbell available, a lift keeps adding reps rather than being told to add load | Growth is equal from about 8 to 30 reps near failure [MA], so reps are a real way forward. Ignored for a lift already logged above the limit |
+
+## Revision 9 — the volume audit, applied, December 2026
+
+Program version 9. Version 8 is skipped so the numbers here and in `migrateProgram.js` match:
+Revision 8 changed how the log is read and left the program alone.
+
+The audit of 2026-12-04 counted delivered sets a week over 21 days and proposed these edits.
+They were left for the user to enter by hand and one of them was: the face pull on PUSH A.
+Ten days later the engine was advising around the rest — "drop to 75" on a face pull done for
+13 reps against a 15-20 target, "add 5 lb" to a bodyweight pull-up — so they are now a
+migration.
+
+| Change | Basis |
+|---|---|
+| Face Pull added to PUSH A, 3 sets; 15-20 → 12-15 on both days | Rear delts measured 9 sets a week against a 10-20 band. Logged at 80 × 13: on target at 12-15, a miss at 15-20 [LOG] |
+| Rear Delt Fly 15-20 → 12-15 | Same muscle, same reasoning. Logged at 22.5 × 14 [LOG] |
+| Weighted Pull-Up 6-8 → 8-12 | Done at bodyweight for 8, the top of the range, so the engine asked for 5 lb the lift is not being given. Reps first. Growth is equal across this range near failure [MA]. [⚠ judgement — Revision 7 set 6-8 for strength; this trades that for something the lift can progress through] |
+| Hanging Leg Raise → 15-25, both pull days | Done for 20 a set. Same problem: nowhere to go but added load [LOG] |
+| PUSH B: Seated DB Shoulder Press → Cable Lateral Raise, 3 × 15-20 | Side delts measured 5.7 sets a week, the furthest below its band of any muscle. Front delts measured 10.8 against 6-16 with four pressing lifts already in the week [LOG] |
+| DB Lateral Raise drop set 4 → 2 sets | Sets three and four were done for 8 reps against 15-25: fatigue, not stimulus. The cable raise that follows replaces them [LOG] [⚠ judgement] |
+| Standing Calf Raise 15-20 → 10-15, both leg days | Heavier, with a pause at the stretch, rather than more reps bounced. Calves measured 7 sets a week against 10-20; the range does not fix that and the set count is unchanged [⚠ judgement] |
+| Farmer Carry 30-60 → 40-60 | The reps field is seconds. The card now says so; it had been logged as "5" [LOG] |
+
+Not changed: the PUSH A shoulder press, the abs day, set counts other than the drop set.
+
+Checked by replaying the migration over the stored program as it stood on 2026-12-16: those
+twelve rows changed and nothing else did, no removed lift came back, and a second pass was a
+no-op.

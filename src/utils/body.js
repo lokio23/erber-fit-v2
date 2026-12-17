@@ -76,17 +76,44 @@ export function daysSinceWeighIn(body, today) {
   return toDay(today) - toDay(weighIns[weighIns.length - 1].date)
 }
 
-// Pounds per week, from a straight line fitted through the last four weeks of
-// weigh-ins. A fitted line uses every entry, so it works the same for someone who
-// weighs daily and someone who weighs on Sundays. It needs two weigh-ins at least a
-// week apart; less than that is noise.
-export function weeklyRate(body, today, windowDays = 28) {
-  const { weighIns } = withDefaults(body)
+// How much the trend needs before it is read out: this many weigh-ins, the first and
+// last at least this many days apart.
+//
+// The first version asked for two weigh-ins a week apart. In real use that produced
+// "down 3.2 lb a week — too fast, eat a little more" from four weigh-ins over nine
+// days, and "on track, 1.5 lb a week" two weigh-ins later. Neither was a finding. Day
+// to day the scale moves a couple of pounds on water alone, and the first week of a
+// deficit drops more water still, so a short line is mostly those two things. Advice
+// to eat more should not rest on it. Four weigh-ins also lets someone who weighs once
+// a week get a trend at all — a higher count would never fit in the four-week window.
+// [Judgement, not a sourced figure — see the note at the top of the file.]
+export const TREND_MIN_DAYS = 14
+export const TREND_MIN_WEIGH_INS = 4
+
+const trendPoints = (body, today, windowDays) => {
   const t = toDay(today)
-  const pts = weighIns
+  return withDefaults(body).weighIns
     .map(e => ({ x: toDay(e.date), y: e.weight }))
     .filter(p => t - p.x >= 0 && t - p.x < windowDays)
-  if (pts.length < 2 || pts[pts.length - 1].x - pts[0].x < 7) return null
+}
+
+// Whether there is enough to read a trend from, and how far off it is if not.
+export function trendReadiness(body, today, windowDays = 28) {
+  const pts = trendPoints(body, today, windowDays)
+  const count = pts.length
+  const days = count > 1 ? pts[count - 1].x - pts[0].x : 0
+  const weighInsToGo = Math.max(0, TREND_MIN_WEIGH_INS - count)
+  const daysToGo = Math.max(0, TREND_MIN_DAYS - days)
+  return { ready: count > 0 && weighInsToGo === 0 && daysToGo === 0, count, days, weighInsToGo, daysToGo }
+}
+
+// Pounds per week, from a straight line fitted through the last four weeks of
+// weigh-ins. A fitted line uses every entry, so it works the same for someone who
+// weighs daily and someone who weighs on Sundays. Null until trendReadiness says there
+// is enough to go on.
+export function weeklyRate(body, today, windowDays = 28) {
+  if (!trendReadiness(body, today, windowDays).ready) return null
+  const pts = trendPoints(body, today, windowDays)
   const n = pts.length
   const mx = pts.reduce((s, p) => s + p.x, 0) / n
   const my = pts.reduce((s, p) => s + p.y, 0) / n
