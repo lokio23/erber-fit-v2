@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { rotationKeys, nextWorkoutKey, defaultWorkoutKey, lastSessionOfWorkout, sessionIdFor } from './rotation'
+import { rotationKeys, nextWorkoutKey, defaultWorkoutKey, lastSessionOfWorkout, sessionIdFor, pendingPostponement } from './rotation'
 import { DEFAULT_PROGRAM } from '../data/workouts'
 
 const program = DEFAULT_PROGRAM
@@ -96,6 +96,114 @@ describe('what to show on opening the app', () => {
     const finished = did('2026-12-05', 'PUSH B', { startedAt: '2026-12-05T18:00:00Z' })
     const open = did('2026-12-05', 'PULL B', { startedAt: '2026-12-05T08:00:00Z', completedAt: null })
     expect(show([finished, open], '2026-12-05')).toBe('PULL B')
+  })
+})
+
+describe('putting a workout off until next time', () => {
+  // PULL B was done on the 16th, so LEGS B is next. On the morning of the 17th it is put off.
+  const before = [did('2026-12-14', 'LEGS A'), did('2026-12-15', 'PUSH B'), did('2026-12-16', 'PULL B')]
+  const postponed = { key: keyOf('LEGS B'), since: '2026-12-17T14:00:00.000Z', date: '2026-12-17' }
+  const nextWith = (sessions, record = postponed) => program[nextWorkoutKey(sessions, program, record)].name
+  const pending = (sessions, record = postponed) => pendingPostponement(sessions, program, record)
+
+  it('changes nothing when no workout has been put off', () => {
+    expect(nextWith(before, null)).toBe('LEGS B')
+    expect(program[nextWorkoutKey(before, program)].name).toBe('LEGS B')
+    expect(pending(before, null)).toBeNull()
+  })
+
+  it('offers the workout after it', () => {
+    expect(nextWith(before)).toBe('PUSH A')
+  })
+
+  it('offers it again once the stand-in is done', () => {
+    expect(nextWith([...before, did('2026-12-17', 'PUSH A')])).toBe('LEGS B')
+  })
+
+  it('then carries on from the stand-in, not round to it a second time', () => {
+    expect(nextWith([...before, did('2026-12-17', 'PUSH A'), did('2026-12-18', 'LEGS B')])).toBe('PULL A')
+  })
+
+  it('is back to the plain cycle after that', () => {
+    const sessions = [...before, did('2026-12-17', 'PUSH A'), did('2026-12-18', 'LEGS B'), did('2026-12-19', 'PULL A')]
+    expect(nextWith(sessions)).toBe('LEGS A')
+    expect(nextWith([...sessions, did('2026-12-20', 'LEGS A')])).toBe('PUSH B')
+  })
+
+  it('wraps round the end of the cycle', () => {
+    // LEGS B is the last of the six; its stand-in is the first.
+    expect(program[keyOf('LEGS B')].name).toBe(names(rotationKeys(program)).at(-1))
+    expect(nextWith(before)).toBe(names(rotationKeys(program))[0])
+  })
+
+  it('works in the middle of the cycle too', () => {
+    const start = [did('2026-12-01', 'PUSH A')]
+    const record = { key: keyOf('PULL A'), since: '2026-12-02T14:00:00.000Z', date: '2026-12-02' }
+    expect(nextWith(start, record)).toBe('LEGS A')
+    expect(nextWith([...start, did('2026-12-02', 'LEGS A')], record)).toBe('PULL A')
+    expect(nextWith([...start, did('2026-12-02', 'LEGS A'), did('2026-12-03', 'PULL A')], record)).toBe('PUSH B')
+  })
+
+  it('if it is done anyway with nothing in its place, the cycle just moves on', () => {
+    expect(nextWith([...before, did('2026-12-17', 'LEGS B')])).toBe('PUSH A')
+  })
+
+  it('carries on from the last of two stand-ins', () => {
+    const sessions = [...before, did('2026-12-17', 'PUSH A'), did('2026-12-18', 'PULL A'), did('2026-12-19', 'LEGS B')]
+    expect(nextWith(sessions.slice(0, -1))).toBe('LEGS B')
+    expect(nextWith(sessions)).toBe('LEGS A')
+  })
+
+  it('does not offer it twice running when the stand-in was the workout before it', () => {
+    // PULL B repeated in its place: carrying on from PULL B would be LEGS B again.
+    expect(nextWith([...before, did('2026-12-17', 'PULL B'), did('2026-12-18', 'LEGS B')])).toBe('PUSH A')
+  })
+
+  it('does not count training from before it was put off', () => {
+    // The 17th's session ended at 13:00, an hour before.
+    const earlier = did('2026-12-17', 'PUSH A', { startedAt: '2026-12-17T12:00:00.000Z' })
+    expect(nextWith([...before, earlier], { ...postponed, key: keyOf('PULL A') })).toBe('LEGS A')
+  })
+
+  it('counts a session opened before and logged after, by the time of its sets', () => {
+    const logged = [{ weight: 100, reps: 10, completed: true, timestamp: '2026-12-17T18:30:00.000Z' }]
+    const opened = did('2026-12-17', 'PUSH A', { startedAt: '2026-12-17T13:00:00.000Z', exercises: [{ exerciseId: 'bench_press', sets: logged }] })
+    expect(nextWith([...before, opened])).toBe('LEGS B')
+  })
+
+  it('is not moved on by a stand-in that was started and never logged', () => {
+    const empty = did('2026-12-17', 'PUSH A', { exercises: [{ exerciseId: 'bench_press', sets: [] }], completedAt: null })
+    expect(nextWith([...before, empty])).toBe('PUSH A')
+  })
+
+  it('is not moved on by ABS', () => {
+    const abs = { id: '2026-12-17_abs', date: '2026-12-17', workoutKey: 'abs', workoutName: 'ABS', startedAt: '2026-12-17T18:00:00Z', exercises: [{ exerciseId: 'cable_crunch', sets: done }] }
+    expect(nextWith([...before, abs])).toBe('PUSH A')
+  })
+
+  it('ignores a record for a workout that is no longer in the cycle', () => {
+    expect(nextWith(before, { ...postponed, key: 'thursday' })).toBe('LEGS B')
+    expect(nextWith(before, { key: keyOf('LEGS B') })).toBe('LEGS B')
+    expect(pending(before, { ...postponed, key: 'nope' })).toBeNull()
+  })
+
+  it('is pending until the workout is done, and says whether its stand-in has been', () => {
+    expect(pending(before)).toMatchObject({ key: keyOf('LEGS B'), date: '2026-12-17', standInDone: false })
+    expect(pending([...before, did('2026-12-17', 'PUSH A')])).toMatchObject({ standInDone: true })
+    expect(pending([...before, did('2026-12-17', 'PUSH A'), did('2026-12-18', 'LEGS B')])).toBeNull()
+  })
+
+  it('taking the record away puts the plain cycle back', () => {
+    expect(nextWith(before, null)).toBe('LEGS B')
+    // After the stand-in, that means the postponed workout is passed over this round.
+    expect(nextWith([...before, did('2026-12-17', 'PUSH A')], null)).toBe('PULL A')
+  })
+
+  it('opens the app on the stand-in, and still on a workout already started today', () => {
+    const show = (sessions, today) => program[defaultWorkoutKey(sessions, program, today, postponed)].name
+    expect(show(before, '2026-12-17')).toBe('PUSH A')
+    const open = did('2026-12-17', 'PULL A', { completedAt: null })
+    expect(show([...before, open], '2026-12-17')).toBe('PULL A')
   })
 })
 
