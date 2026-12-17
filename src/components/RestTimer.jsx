@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react'
 import { X, Plus, Minus, Timer } from 'lucide-react'
 import { useWorkout } from '../WorkoutContext'
 
@@ -9,6 +9,23 @@ export default function RestTimer({ seconds, runId, onDone, onSkip }) {
   const intervalRef = useRef(null)
   const audioCtxRef = useRef(null)
   const endTimeRef = useRef(Date.now() + seconds * 1000)
+
+  // The timer floats over the bottom of the page. It tells the page how tall it is, so
+  // the page can leave that much room and its last buttons can be scrolled clear of it.
+  const wrapRef = useRef(null)
+  useLayoutEffect(() => {
+    const el = wrapRef.current
+    if (!el) return
+    const root = document.documentElement
+    const publish = () => root.style.setProperty('--rest-timer-h', `${el.offsetHeight}px`)
+    publish()
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(publish)
+    observer?.observe(el)
+    return () => {
+      observer?.disconnect()
+      root.style.removeProperty('--rest-timer-h')
+    }
+  }, [expanded])
 
   useEffect(() => {
     endTimeRef.current = Date.now() + seconds * 1000
@@ -83,7 +100,7 @@ export default function RestTimer({ seconds, runId, onDone, onSkip }) {
   // Floating pill (minimized)
   if (!expanded) {
     return (
-      <div className="fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] left-0 right-0 z-50 px-4 pb-2">
+      <div ref={wrapRef} className="fixed bottom-[calc(4rem+var(--safe-bottom))] left-0 right-0 z-50 px-4 pb-2">
         <button
           onClick={() => setExpanded(true)}
           className="w-full flex items-center justify-between bg-card border border-transparent rounded-full px-4 py-2.5 shadow-lg shadow-black/50"
@@ -103,7 +120,7 @@ export default function RestTimer({ seconds, runId, onDone, onSkip }) {
 
   // Expanded timer
   return (
-    <div className="fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] left-0 right-0 z-50 px-4 pb-2">
+    <div ref={wrapRef} className="fixed bottom-[calc(4rem+var(--safe-bottom))] left-0 right-0 z-50 px-4 pb-2">
       <div className="bg-card border border-transparent rounded-2xl px-5 py-4 shadow-xl shadow-black/60" style={{ background: 'linear-gradient(to bottom, #1c1e1f, #161819)', borderColor: 'rgba(232,255,71,0.18)', boxShadow: '0 0 0 1px rgba(232,255,71,0.06), 0 20px 40px rgba(0,0,0,0.7), 0 0 30px rgba(232,255,71,0.06)' }}>
         {/* Progress bar */}
         <div className="h-0.5 bg-border rounded-full overflow-hidden mb-4">

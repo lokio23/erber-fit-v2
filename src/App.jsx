@@ -46,7 +46,10 @@ export default function App() {
 
         {/* Main content */}
         <ErrorBoundary>
-        <main className="flex-1 overflow-y-auto pb-20">
+        {/* Room at the bottom for what floats over the page: the tab bar, the home bar,
+            and the rest timer while it is up. Without the timer's share, the last
+            buttons of a workout sat under it with nowhere left to scroll. */}
+        <main className="flex-1 overflow-y-auto pb-[calc(5rem+var(--safe-bottom)+var(--rest-timer-h,0px))]">
           {activeTab === 'today' && <TodayWorkout onStartTimer={handleStartTimer} onOpenProgress={() => setActiveTab('progress')} />}
           {activeTab === 'history' && <WorkoutHistory />}
           {activeTab === 'progress' && (
@@ -69,7 +72,7 @@ export default function App() {
         )}
 
         {/* Bottom tab bar */}
-        <nav className="fixed bottom-0 left-0 right-0 bg-card border-t border-border pb-[env(safe-area-inset-bottom)]">
+        <nav className="fixed bottom-0 left-0 right-0 bg-card border-t border-border pb-[var(--safe-bottom)]">
           <div className="flex items-center justify-around h-16">
             {TABS.map(({ id, label, icon: Icon }) => {
               const isActive = activeTab === id
@@ -77,7 +80,7 @@ export default function App() {
                 <button
                   key={id}
                   onClick={() => setActiveTab(id)}
-                  className={`flex flex-col items-center gap-1 px-4 py-2 transition-colors ${
+                  className={`flex-1 h-full flex flex-col items-center justify-center gap-1 transition-colors ${
                     isActive ? 'text-accent' : 'text-muted'
                   }`}
                   style={isActive ? { filter: 'drop-shadow(0 0 6px rgba(232,255,71,0.5))' } : undefined}
