@@ -7,7 +7,7 @@ import NextWeights from './NextWeights'
 import { useWorkout } from '../WorkoutContext'
 import { EXERCISE_LIBRARY } from '../data/workouts'
 import { countCompletedSets, countTotalSets, getWeeksSinceDate, isDeloadActive, getDeloadSets, getTodayStr, getDateStrFromNow, formatDate, daysSince, isProgressStalled } from '../utils/calculations'
-import { rotationKeys, nextWorkoutKey, defaultWorkoutKey, lastSessionOfWorkout } from '../utils/rotation'
+import { rotationKeys, nextWorkoutKey, defaultWorkoutKey, lastSessionOfWorkout, pendingPostponement } from '../utils/rotation'
 import { daysSinceWeighIn } from '../utils/body'
 
 const ago = (days) => (days <= 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`)
@@ -23,8 +23,10 @@ export default function TodayWorkout({ onStartTimer, onOpenProgress }) {
 
   const todayStr = getTodayStr()
   const tabs = useMemo(() => [...rotationKeys(program), ...(program.abs ? ['abs'] : [])], [program])
-  const nextKey = useMemo(() => nextWorkoutKey(sessions, program), [sessions, program])
-  const selectedKey = (pickedKey && program[pickedKey]) ? pickedKey : defaultWorkoutKey(sessions, program, todayStr)
+  const nextKey = useMemo(() => nextWorkoutKey(sessions, program, settings.postponed), [sessions, program, settings.postponed])
+  // A workout put off until next time, while it is still waiting to be done.
+  const waiting = useMemo(() => pendingPostponement(sessions, program, settings.postponed), [sessions, program, settings.postponed])
+  const selectedKey = (pickedKey && program[pickedKey]) ? pickedKey : defaultWorkoutKey(sessions, program, todayStr, settings.postponed)
   const workout = program[selectedKey] || null
   const deloadActive = isDeloadActive(settings)
 
@@ -115,6 +117,18 @@ export default function TodayWorkout({ onStartTimer, onOpenProgress }) {
     startSession(selectedKey)
   }, [startSession, selectedKey])
 
+  // Put this workout off: the cycle offers the one after it, then comes back to it.
+  const handlePostpone = useCallback(() => {
+    setSettings(prev => ({ ...prev, postponed: { key: selectedKey, since: new Date().toISOString(), date: getTodayStr() } }))
+    setPickedKey(null)
+  }, [setSettings, selectedKey])
+
+  // Before its stand-in is done this undoes it. After, it passes the workout over.
+  const handleClearPostponed = useCallback(() => {
+    setSettings(prev => ({ ...prev, postponed: null }))
+    setPickedKey(null)
+  }, [setSettings])
+
   const handleSetLogged = useCallback((restSeconds) => {
     if (onStartTimer) onStartTimer(restSeconds)
   }, [onStartTimer])
@@ -124,10 +138,14 @@ export default function TodayWorkout({ onStartTimer, onOpenProgress }) {
 
   if (!workout) return null
 
+  const isWaiting = waiting?.key === selectedKey
+  // One workout at a time, and only the one that is next, before anything is logged.
+  const canPostpone = !session && !waiting && selectedKey === nextKey && tabs.filter(key => key !== 'abs').length > 1
+
   // Where this workout stands, in one line above its name.
   const status = session
     ? (session.completedAt && !session.resumed ? 'Done today' : 'In progress')
-    : (selectedKey === nextKey ? 'Next up' : 'Preview')
+    : (selectedKey === nextKey ? 'Next up' : isWaiting ? 'Postponed' : 'Preview')
   // "Not done yet" would contradict a workout that is being done right now.
   const lastLine = lastDone
     ? `${session ? 'Before today' : 'Last done'} ${formatDate(lastDone.date)} · ${ago(daysSince(lastDone.date))}`
@@ -148,7 +166,8 @@ export default function TodayWorkout({ onStartTimer, onOpenProgress }) {
           const isNext = key === nextKey
           const isOpen = todays.open.has(key)
           const isFinished = todays.finished.has(key)
-          const note = isOpen ? ', in progress' : isFinished ? ', done today' : isNext ? ', next up' : ''
+          const isPutOff = waiting?.key === key && !isNext
+          const note = isOpen ? ', in progress' : isFinished ? ', done today' : isNext ? ', next up' : isPutOff ? ', postponed' : ''
           return (
             <button
               key={key}
@@ -173,6 +192,10 @@ export default function TodayWorkout({ onStartTimer, onOpenProgress }) {
               {/* A dot for the next in the cycle, or one already started today */}
               {!isSelected && (isNext || isOpen || isFinished) && (
                 <span className={`absolute -bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full ${isOpen ? 'bg-accent-secondary' : isFinished ? 'bg-accent/40' : 'bg-accent'}`} />
+              )}
+              {/* A hollow dot for one that has been put off and is waiting its turn */}
+              {!isSelected && isPutOff && !isOpen && !isFinished && (
+                <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full border border-accent/70" />
               )}
             </button>
           )
@@ -287,6 +310,29 @@ export default function TodayWorkout({ onStartTimer, onOpenProgress }) {
             >
               START {workout.name}
             </button>
+            {/* Sore, short of time: do the next one today and this one after it. */}
+            {canPostpone && (
+              <button
+                onClick={handlePostpone}
+                className="mt-1 w-full py-3 text-[11px] font-mono text-muted underline underline-offset-4 decoration-muted/40 active:opacity-70"
+              >
+                Not today — do this one next time
+              </button>
+            )}
+            {isWaiting && (
+              <div className="mt-2 pl-3 rounded-lg bg-card border border-border flex items-center justify-between gap-2">
+                <span className="text-[11px] font-mono text-muted">
+                  Postponed {ago(daysSince(waiting.date))}
+                  {waiting.standInDone ? ' · up now' : ` · after ${program[nextKey]?.name || 'your next workout'}`}
+                </span>
+                <button
+                  onClick={handleClearPostponed}
+                  className="min-w-16 h-11 px-3 text-[10px] font-mono text-accent uppercase tracking-wider shrink-0 active:opacity-70"
+                >
+                  {waiting.standInDone ? 'Skip it' : 'Undo'}
+                </button>
+              </div>
+            )}
             {otherOpen.length > 0 && (
               <p className="text-[10px] font-mono text-accent-secondary/80 mt-2">
                 {otherOpen.map(key => program[key].name).join(' and ')} {otherOpen.length === 1 ? 'is' : 'are'} still open today.

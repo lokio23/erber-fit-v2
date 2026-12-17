@@ -43,18 +43,79 @@ function lastTrained(sessions, program, rotation) {
   return null
 }
 
+// A workout put off until next time: `{ key, since, date }`, kept in settings.postponed.
+// `since` is the moment it was put off; only training after that counts towards it.
+//
+// It moves one workout back by one place and nothing else. Put off LEGS B and the cycle
+// offers PUSH A; once that is done it offers LEGS B; once that is done it carries on
+// from PUSH A, to PULL A — not from LEGS B, which would offer PUSH A a second time.
+
+// When a session was last trained. Set times first: a session opened before the
+// workout was put off and logged after it has been trained since.
+function trainedAt(session) {
+  const stamps = (session.exercises || [])
+    .flatMap(ex => ex.sets || [])
+    .filter(set => set.completed && set.timestamp)
+    .map(set => String(set.timestamp))
+    .sort()
+  return stamps.at(-1) || session.startedAt || `${session.date}T00:00:00.000Z`
+}
+
+// The workouts trained since it was put off, oldest first.
+function trainedSince(sessions, program, rotation, since) {
+  return [...(sessions || [])]
+    .sort(newestFirst)
+    .reverse()
+    .filter(session => countCompletedSets(session) > 0 && trainedAt(session) > since)
+    .map(session => workoutKeyOf(session, program, rotation))
+    .filter(Boolean)
+}
+
+const validPostponement = (postponed, rotation) => (
+  postponed && postponed.since && rotation.includes(postponed.key) ? postponed : null
+)
+
+// The workout still waiting to be done, or null once it has been (or was never put
+// off). `standInDone` says whether something has been trained in its place yet: before
+// that the postponed workout is one away, after it the postponed workout is next.
+export function pendingPostponement(sessions, program, postponed) {
+  const rotation = rotationKeys(program)
+  const record = validPostponement(postponed, rotation)
+  if (!record) return null
+  const since = trainedSince(sessions, program, rotation, record.since)
+  if (since.includes(record.key)) return null
+  return { ...record, standInDone: since.length > 0 }
+}
+
 // What comes after the last workout done. With nothing logged, the first in the cycle.
-export function nextWorkoutKey(sessions, program) {
+// A workout that has been put off changes the order once, as described above.
+export function nextWorkoutKey(sessions, program, postponed = null) {
   const rotation = rotationKeys(program)
   if (rotation.length === 0) return null
+  const after = (key) => rotation[(rotation.indexOf(key) + 1) % rotation.length]
   const last = lastTrained(sessions, program, rotation)
-  if (!last) return rotation[0]
-  return rotation[(rotation.indexOf(last.key) + 1) % rotation.length]
+  const natural = last ? after(last.key) : rotation[0]
+
+  const record = validPostponement(postponed, rotation)
+  if (!record) return natural
+  const since = trainedSince(sessions, program, rotation, record.since)
+  // Nothing trained yet: the one after it stands in.
+  if (since.length === 0) return after(record.key)
+  // Something has been, and it has not: it is due.
+  const at = since.indexOf(record.key)
+  if (at === -1) return record.key
+  // Trained, and other workouts since: the postponement is spent.
+  if (at < since.length - 1) return natural
+  // Just trained. Carry on from what stood in for it, if anything did.
+  const standIns = since.slice(0, at)
+  if (standIns.length === 0) return natural
+  const resume = after(standIns.at(-1))
+  return resume === record.key ? after(record.key) : resume
 }
 
 // The workout to show on opening the app: one already started today (an unfinished one
 // first), otherwise the next in the cycle.
-export function defaultWorkoutKey(sessions, program, todayStr) {
+export function defaultWorkoutKey(sessions, program, todayStr, postponed = null) {
   const rotation = rotationKeys(program)
   const today = (sessions || [])
     .filter(s => s.date === todayStr)
@@ -62,7 +123,7 @@ export function defaultWorkoutKey(sessions, program, todayStr) {
     .filter(entry => entry.key && program[entry.key])
     .sort((a, b) => newestFirst(a.session, b.session))
   const open = today.find(entry => !entry.session.completedAt)
-  return (open || today[0])?.key ?? nextWorkoutKey(sessions, program)
+  return (open || today[0])?.key ?? nextWorkoutKey(sessions, program, postponed)
 }
 
 // The last time a given workout was trained.

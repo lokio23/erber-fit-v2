@@ -302,6 +302,21 @@ simulation.
 - [x] **A double-tap on Log saving the set and deleting it.** The remove button lands under
       the left edge of Log; it now ignores a tap in the first 0.7 s of a set's life.
 
+## Stage 1.11 — Putting a workout off (December 2026)
+
+The cycle goes by the last workout done, so doing tomorrow's workout today — sore legs on a
+leg day — meant picking the right tab by hand for the next two sessions, and the workout that
+was put off was passed over if he forgot.
+
+- [x] **"Not today — do this one next time."** Under START, on the workout that is next up,
+      before anything is logged. The cycle offers the workout after it, then comes back to the
+      one put off, then carries on from where it would have been (`utils/rotation.js`).
+- [x] **One at a time, and it can be taken back.** While a workout is waiting its screen says
+      so, with Undo until the stand-in is done and Skip it after. Its tab carries a hollow dot.
+- [x] **Stored as `settings.postponed`** (`{ key, since, date }`), so it syncs with the rest of
+      the settings. Only training after `since` counts, by the time of the sets logged. No
+      session and no part of the program is changed; any workout can still be picked by hand.
+
 ## Stage 2 — Exercise variety
 
 **Designed in detail in [VARIATION-DESIGN.md](VARIATION-DESIGN.md) — read that first.**
