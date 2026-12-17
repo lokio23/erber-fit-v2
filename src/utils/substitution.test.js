@@ -254,3 +254,24 @@ describe('mergeSessions — sync and import must never lose a workout', () => {
     expect(mergeSessions([corrected], [remote])[0]).toBe(corrected)
   })
 })
+
+describe('getSwapOptions — lifts already in the workout', () => {
+  const offered = (options) => [...options.equivalent, ...options.shiftsEmphasis].map(o => o.id)
+
+  it('offers the hammer curl for the incline curl when it is not in the workout', () => {
+    expect(offered(getSwapOptions('incline_db_curl', []))).toContain('hammer_curl')
+  })
+
+  it('leaves it out when it is', () => {
+    const options = getSwapOptions('incline_db_curl', [], { exclude: ['hammer_curl', 'ez_bar_curl'] })
+    expect(offered(options)).not.toContain('hammer_curl')
+    expect(offered(options)).not.toContain('ez_bar_curl')
+    expect(offered(options).length).toBeGreaterThan(0)
+  })
+
+  it('does not count a lift left out this way as hidden by the reason given', () => {
+    const plain = getSwapOptions('incline_db_curl', [])
+    const narrowed = getSwapOptions('incline_db_curl', [], { exclude: ['hammer_curl'] })
+    expect(narrowed.hiddenByReason).toBe(plain.hiddenByReason)
+  })
+})

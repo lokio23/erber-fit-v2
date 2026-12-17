@@ -44,7 +44,7 @@ function OptionRow({ option, selected, onSelect, unit }) {
 }
 
 export default function SwapSheet({ exercise, sessionExercise, sessionId, onClose }) {
-  const { sessions, settings, swapExercise } = useWorkout()
+  const { sessions, program, settings, swapExercise } = useWorkout()
   const [reason, setReason] = useState(null)
   const [selectedId, setSelectedId] = useState(null)
   const [modeId, setModeId] = useState(null)
@@ -59,13 +59,23 @@ export default function SwapSheet({ exercise, sessionExercise, sessionId, onClos
   const isMainLift = !!slotLift?.locked
   const remembered = settings.swapMemory?.[slotId] || null
 
+  // Every other lift in this workout, today and in the program. None of them can be
+  // offered: the same lift on two cards shares each set logged on either.
+  const inWorkout = useMemo(() => {
+    const session = sessions.find(s => s.id === sessionId)
+    const today = (session?.exercises || []).map(e => e.exerciseId)
+    const planned = (program[session?.workoutKey]?.exercises || []).map(e => e.id).filter(id => id !== slotId)
+    return [...new Set([...today, ...planned])].filter(id => id !== exercise.id)
+  }, [sessions, program, sessionId, slotId, exercise.id])
+
   const options = useMemo(
     () => getSwapOptions(exercise.id, sessions, {
       reason,
       smithMachine: !!settings.smithMachine,
       rememberedId: remembered?.id ?? null,
+      exclude: inWorkout,
     }),
-    [exercise.id, sessions, reason, settings.smithMachine, remembered?.id]
+    [exercise.id, sessions, reason, settings.smithMachine, remembered?.id, inWorkout]
   )
 
   const allOptions = options ? [...options.equivalent, ...options.shiftsEmphasis] : []

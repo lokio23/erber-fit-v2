@@ -135,3 +135,23 @@ describe('swapInProgram — replacing a lift for good', () => {
     expect(swapInProgram(p, 'nowhere', 'bench_press', lib('flat_db_press'))).toBe(p)
   })
 })
+
+describe('a lift cannot be on two cards of one workout', () => {
+  // The report: swap one curl for another that was already in the workout, and every
+  // set logged on either card appeared on both.
+  it('a session refuses a substitute that is already in it', () => {
+    const session = pushA()
+    session.exercises[1] = { ...session.exercises[1], sets: [] }
+    expect(swapInSession(session, 'bench_press', lib('incline_db_press'))).toBe(session)
+  })
+
+  it('and still allows any other substitute', () => {
+    expect(first(swapInSession(pushA(), 'bench_press', lib('flat_db_press'))).exerciseId).toBe('flat_db_press')
+  })
+
+  it('a program day refuses a substitute it already has', () => {
+    const day = DEFAULT_PROGRAM.friday
+    const [a, b] = day.exercises
+    expect(swapInProgram(DEFAULT_PROGRAM, 'friday', a.id, lib(b.id))).toBe(DEFAULT_PROGRAM)
+  })
+})

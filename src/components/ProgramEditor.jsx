@@ -6,7 +6,7 @@ import { formatRepRange, formatRestTime } from '../utils/calculations'
 import ConfirmDialog from './ConfirmDialog'
 
 export default function ProgramEditor({ dayKey, onClose }) {
-  const { program, setProgram } = useWorkout()
+  const { program, setProgram, editProgramDay } = useWorkout()
   const workout = program[dayKey]
   const [addingExercise, setAddingExercise] = useState(false)
   const [addingWarmup, setAddingWarmup] = useState(false)
@@ -16,11 +16,10 @@ export default function ProgramEditor({ dayKey, onClose }) {
 
   const warmupExercises = workout.warmupExercises || []
 
+  // Main exercises go through editProgramDay, so a workout of this kind that is open
+  // today changes with the program instead of keeping the plan it started with.
   const updateExercises = (newExercises) => {
-    setProgram(prev => ({
-      ...prev,
-      [dayKey]: { ...prev[dayKey], exercises: newExercises },
-    }))
+    editProgramDay(dayKey, day => ({ ...day, exercises: newExercises }))
   }
 
   const updateWarmups = (newWarmups) => {
@@ -49,36 +48,26 @@ export default function ProgramEditor({ dayKey, onClose }) {
   // Deletions are remembered per day so migrateProgram doesn't add the exercise back
   // the next time the default program changes.
   const removeExerciseAt = (index) => {
-    setProgram(prev => {
-      const day = prev[dayKey]
+    editProgramDay(dayKey, day => {
       const removed = day.exercises[index]
       const tombstones = day.removedIds || []
       return {
-        ...prev,
-        [dayKey]: {
-          ...day,
-          exercises: day.exercises.filter((_, i) => i !== index),
-          removedIds: removed && !tombstones.includes(removed.id)
-            ? [...tombstones, removed.id]
-            : tombstones,
-        },
+        ...day,
+        exercises: day.exercises.filter((_, i) => i !== index),
+        removedIds: removed && !tombstones.includes(removed.id)
+          ? [...tombstones, removed.id]
+          : tombstones,
       }
     })
   }
 
   const addExercise = (exercise) => {
-    setProgram(prev => {
-      const day = prev[dayKey]
-      return {
-        ...prev,
-        [dayKey]: {
-          ...day,
-          exercises: [...day.exercises, exercise],
-          // Adding it back clears the tombstone.
-          removedIds: (day.removedIds || []).filter(id => id !== exercise.id),
-        },
-      }
-    })
+    editProgramDay(dayKey, day => ({
+      ...day,
+      exercises: [...day.exercises, exercise],
+      // Adding it back clears the tombstone.
+      removedIds: (day.removedIds || []).filter(id => id !== exercise.id),
+    }))
     setAddingExercise(false)
   }
 
@@ -280,10 +269,7 @@ export default function ProgramEditor({ dayKey, onClose }) {
           danger
           onConfirm={() => {
             // Reset clears tombstones too — the day goes back to pristine defaults.
-            setProgram(prev => ({
-              ...prev,
-              [dayKey]: { ...DEFAULT_PROGRAM[dayKey], removedIds: [] },
-            }))
+            editProgramDay(dayKey, () => ({ ...DEFAULT_PROGRAM[dayKey], removedIds: [] }))
             setConfirmAction(null)
           }}
           onCancel={() => setConfirmAction(null)}

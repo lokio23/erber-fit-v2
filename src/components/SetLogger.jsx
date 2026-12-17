@@ -3,6 +3,16 @@ import { Check, X, Minus, Plus } from 'lucide-react'
 
 const RPE_OPTIONS = [6, 7, 8, 9, 10]
 
+// When a set is logged, its row turns into the finished row, and the remove button
+// lands where the left edge of Log was. The second tap of a double-tap would log the
+// set and take it straight back out. A set this new cannot be removed yet.
+const REMOVE_GUARD_MS = 700
+export function justLogged(set, now = Date.now()) {
+  if (!set?.timestamp) return false
+  const age = now - new Date(set.timestamp).getTime()
+  return age >= 0 && age < REMOVE_GUARD_MS
+}
+
 export default function SetLogger({
   setNumber,
   targetRepsMin,
@@ -46,7 +56,7 @@ export default function SetLogger({
             PR!
           </span>
         )}
-        <button onClick={onRemove} className="text-muted hover:text-accent-secondary active:opacity-70 transition-colors p-2.5 -m-1" aria-label="Remove set">
+        <button onClick={() => { if (!justLogged(completedSet)) onRemove() }} className="text-muted hover:text-accent-secondary active:opacity-70 transition-colors p-2.5 -m-1" aria-label="Remove set">
           <X size={14} />
         </button>
         <Check size={16} className="text-accent shrink-0" />
