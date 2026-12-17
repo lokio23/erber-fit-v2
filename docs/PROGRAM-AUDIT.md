@@ -627,3 +627,43 @@ afterwards.
 Checked by replaying the migration over the stored program as it stood on 2026-12-16: one row
 added to each push day, last in the day; no other row changed on any day, no removed lift came
 back, tombstones unchanged, and a second pass was a no-op.
+
+---
+
+## Revision 11 — side delts on the pull days, December 2026
+
+Program version 11.
+
+With revisions 9 and 10 counted, the plan as stored on 2026-12-16 delivers every muscle
+inside its band at 4.5 sessions a week except one: **side delts, 8 sets a cycle, 6.0 a week**
+against a floor of 10 [LOG]. They were trained on the push days only.
+
+| Change | Basis |
+|---|---|
+| Cable Lateral Raise added to PULL B, 3 × 15-20, 90 s rest | Pulling does not train the side delt, so it is fresh on a pull day. Cable and dumbbell raises grow it equally (Larsen 2025) [RCT] |
+| PULL A: Hammer Curl → Cable Lateral Raise, 3 × 15-20 | Same raise, in the place of a lift the session could spare. As used, PULL A had ten direct curl sets on top of ten pulling sets at half credit; per-session gains flatten near eight direct sets (Remmert 2025, preprint) [⚠ low]. The hammer curl stays on PULL B |
+| PUSH A: Chest Dip removed | Revision 7 removed it as one of three lifts with a lower-risk substitute for the same muscle; it was put back by hand on 2026-12-09. With it PUSH A had thirteen chest sets. Without it the session is 25 sets again, the same as before the calf raise went in |
+
+Per week at 4.5 sessions, before and after:
+
+| Muscle | Before | After | Band |
+|---|---|---|---|
+| Side delts | 6.0 | 10.5 | 10-20 |
+| Biceps | 17.6 | 15.4 | 10-20 |
+| Chest | 18.4 | 16.1 | 10-20 |
+| Triceps | 15.4 | 14.3 | 10-20 |
+
+Everything else is unchanged: back 20.6, quads 19.5, glutes 18.0, hamstrings 12.4, calves
+12.0, rear delts 10.1, front delts 7.5 (band 6-16), core 6.8 (band 4-12).
+
+Considered and left: one more set of seated leg curl on each leg day (hamstrings 12.4 → 13.9)
+— in band already, and the leg days are the longest sessions.
+
+The default program takes the same two pull-day changes, so a reset gives this plan. A
+default PULL A has five direct curl sets, not ten, so there the swap is for the side delts
+alone and costs nothing in session length.
+
+Checked by replaying the migration over the stored program from both places it can start:
+version 9 (the cloud copy as read on 2026-12-16) and version 10 (after a device has taken the
+calf update). Both end the same: PUSH A 25 sets, PULL A 26, PULL B 27, PUSH B 24, leg days
+untouched, no removed lift back, and a second pass a no-op.
