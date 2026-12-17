@@ -55,6 +55,8 @@ export const DEFAULT_PROGRAM = {
       { id: 'single_arm_db_row', name: 'Single-Arm DB Row', sets: 3, repsMin: 10, repsMax: 12, restSeconds: 120, isBuiltIn: true, isCompound: true },
       { id: 'cable_pullover', name: 'Cable Pullover', sets: 3, repsMin: 12, repsMax: 15, restSeconds: 90, isBuiltIn: true, isCompound: false },
       { id: 'reverse_pec_deck', name: 'Reverse Pec Deck', sets: 3, repsMin: 15, repsMax: 20, restSeconds: 90, isBuiltIn: true, isCompound: false },
+      // Side delts on the pull days, where pulling leaves them fresh: Revision 11 in docs/PROGRAM-AUDIT.md.
+      { id: 'cable_lateral_raise', name: 'Cable Lateral Raise', sets: 3, repsMin: 15, repsMax: 20, restSeconds: 90, isBuiltIn: true, isCompound: false },
       { id: 'ez_bar_curl', name: 'EZ Bar Curl', sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90, isBuiltIn: true, isCompound: false },
       { id: 'single_arm_cable_curl', name: 'Single-Arm Cable Curl', sets: 2, repsMin: 12, repsMax: 15, restSeconds: 90, isBuiltIn: true, isCompound: false },
       { id: 'cable_crunch', name: 'Cable Crunch', sets: 3, repsMin: 12, repsMax: 15, restSeconds: 90, isBuiltIn: true, isCompound: false, isCore: true },
@@ -109,7 +111,8 @@ export const DEFAULT_PROGRAM = {
       { id: 'seated_cable_row', name: 'Seated Cable Row (wide grip)', sets: 3, repsMin: 10, repsMax: 12, restSeconds: 120, isBuiltIn: true, isCompound: true },
       { id: 'face_pull', name: 'Face Pull', sets: 3, repsMin: 12, repsMax: 15, restSeconds: 90, isBuiltIn: true, isCompound: false },
       { id: 'incline_db_curl', name: 'Incline Dumbbell Curl', sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90, isBuiltIn: true, isCompound: false },
-      { id: 'hammer_curl', name: 'Hammer Curl', sets: 2, repsMin: 12, repsMax: 15, restSeconds: 90, isBuiltIn: true, isCompound: false },
+      // Side delts on the pull days, where pulling leaves them fresh: Revision 11 in docs/PROGRAM-AUDIT.md.
+      { id: 'cable_lateral_raise', name: 'Cable Lateral Raise', sets: 3, repsMin: 15, repsMax: 20, restSeconds: 90, isBuiltIn: true, isCompound: false },
       { id: 'hanging_leg_raise', name: 'Hanging Leg Raise', sets: 3, repsMin: 15, repsMax: 25, restSeconds: 90, isBuiltIn: true, isCompound: false, isCore: true },
     ],
   },

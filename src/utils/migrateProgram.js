@@ -3,7 +3,7 @@ import { DEFAULT_PROGRAM, EXERCISE_LIBRARY } from '../data/workouts'
 // 8 is skipped on purpose. Revision 8 in docs/PROGRAM-AUDIT.md changed how the log is
 // read and left the program alone, so there was nothing to migrate; skipping it keeps
 // the numbers here and in that document the same.
-export const PROGRAM_VERSION = 10
+export const PROGRAM_VERSION = 11
 
 // The default program, stamped as current. Anything that hands out a fresh program
 // must use this rather than DEFAULT_PROGRAM itself. An unstamped program reads as
@@ -156,6 +156,23 @@ function moveLast(day, ids) {
   }
 }
 
+// v11 — side delts on the pull days. See docs/PROGRAM-AUDIT.md, Revision 11.
+//
+// With revisions 9 and 10 counted, side delts were the one muscle the plan still left
+// under 10 sets a week: 8 a cycle, 6 a week at 4.5 sessions. A cable lateral raise on
+// each pull day makes it 14. Like the calf raise, it arrives through the default merge,
+// which puts it beside the other shoulder isolation and leaves out a day it was
+// deleted from. What the merge cannot do is take things away:
+//
+//   - PULL A gives its hammer curl's place to the raise. As used, that session had ten
+//     direct curl sets; the hammer curl stays on PULL B.
+//   - PUSH A loses the chest dip again. Revision 7 removed it on injury grounds and it
+//     was put back by hand; the session had thirteen chest sets with it.
+const REVISION_11 = {
+  saturday: { remove: ['hammer_curl'] },
+  friday: { remove: ['chest_dip'] },
+}
+
 // Library entries carry muscleGroups for the picker; program entries don't.
 function fromLibrary(id) {
   const found = EXERCISE_LIBRARY.find(e => e.id === id)
@@ -287,6 +304,12 @@ export function migrateProgram(prog) {
       // Only a lift this update brought in. One the user already had stays where they put it.
       const had = (prog[dayKey]?.exercises || []).map(e => e.id)
       next[dayKey] = moveLast(next[dayKey], ids.filter(id => !had.includes(id)))
+    }
+  }
+
+  if (from < 11) {
+    for (const [dayKey, spec] of Object.entries(REVISION_11)) {
+      if (next[dayKey]) next[dayKey] = applyRevision(next[dayKey], spec)
     }
   }
 
