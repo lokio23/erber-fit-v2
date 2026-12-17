@@ -14,6 +14,13 @@
   --font-mono: "DM Mono", monospace;
 }
 
+/* The strip at the bottom of an iPhone that belongs to the home bar. Zero in a browser
+   tab; about 34px when the app is opened from the home screen. Everything pinned to the
+   bottom of the screen, and the room the page leaves for it, is measured from here. */
+:root {
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
 * {
   -webkit-tap-highlight-color: transparent;
 }

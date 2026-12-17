@@ -114,10 +114,11 @@ export default function SwapSheet({ exercise, sessionExercise, sessionId, onClos
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center" onClick={onClose}>
+    // Above the rest timer (z-50), which would otherwise sit on this sheet's buttons.
+    <div className="fixed inset-0 z-[60] flex items-end justify-center" onClick={onClose}>
       <div className="absolute inset-0 bg-black/70" />
       <div
-        className="relative w-full max-w-md bg-card border-t border-border rounded-t-2xl px-4 pt-4 pb-6 max-h-[85vh] overflow-y-auto"
+        className="relative w-full max-w-md bg-card border-t border-border rounded-t-2xl px-4 pt-4 pb-[calc(1.5rem+var(--safe-bottom))] max-h-[85vh] overflow-y-auto"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-start justify-between mb-3">

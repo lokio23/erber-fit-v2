@@ -78,7 +78,10 @@ export default function ProgramEditor({ dayKey, onClose }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-bg/95 overflow-y-auto">
+    // Above the rest timer (z-50). At the same level the timer, which comes later in the
+    // page, was drawn on top of this screen and covered Save with nowhere left to scroll.
+    // Solid, so the timer's digits do not show through from underneath.
+    <div className="fixed inset-0 z-[60] bg-bg overflow-y-auto overscroll-contain">
       {/* Header */}
       <div className="sticky top-0 bg-bg border-b border-border px-5 py-4 flex items-center justify-between">
         <div>
