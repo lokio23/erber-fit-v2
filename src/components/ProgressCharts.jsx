@@ -1,31 +1,48 @@
-import { useState, useMemo } from 'react'
-import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, ReferenceLine } from 'recharts'
-import { TrendingUp, TrendingDown, Minus, Trophy, Flame, Dumbbell, Target } from 'lucide-react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { TrendingUp, ChevronDown, ChevronRight, Search, X } from 'lucide-react'
 import { useWorkout } from '../WorkoutContext'
 import NextWeights from './NextWeights'
 import BodyTracker from './BodyTracker'
+import LiftDetail from './progress/LiftDetail'
+import MuscleGroupTracker from './progress/MuscleGroupTracker'
+import Sparkline, { ACCENT, linePoints } from './progress/Sparkline'
+import { pct, toneOf, toneOfChange, shortDate } from './progress/format'
 import { EXERCISE_LIBRARY } from '../data/workouts'
-import { MUSCLE_GROUP_ORDER, bandFor, zoneOf } from '../data/muscleGroups'
-import {
-  findPR, displayWeight, formatDate, calcEstimated1RM,
-  calcSetsPerMuscleGroup, calcWeeklyTotalSets, calcWorkoutsThisWeek,
-  calcStreak, daysSince, getWeekStart, getTodayStr,
-} from '../utils/calculations'
+import { calcStreak, displayWeight, getTodayStr } from '../utils/calculations'
+import { withDefaults, currentWeight, goalProgress } from '../utils/body'
+import { buildProgress, periodStart, rankLifts, trainingWeeks, GROUPS } from '../utils/progress'
 
-const TOOLTIP_STYLE = {
-  backgroundColor: '#161819',
-  border: '1px solid #222527',
-  borderRadius: '8px',
-  fontSize: '12px',
-  fontFamily: 'DM Mono',
-}
+// The Progress tab answers one question first — am I getting stronger? — with one
+// number and one line, then shows where that came from: by push, pull and legs, by
+// how often training happened, and lift by lift. Weigh-ins, next weights and muscle
+// sets are still here, folded, because they are for planning rather than for looking
+// back. The arithmetic is in utils/progress.js.
 
-const ZONE_TEXT = { none: 'text-muted/30', below: 'text-red-400', effective: 'text-accent', diminishing: 'text-accent-secondary' }
-const ZONE_FILL = { none: '#222527', below: '#ef4444', effective: '#e8ff47', diminishing: '#ff6b35' }
-const ZONE_LABEL = { none: '—', below: 'Low', effective: 'Good', diminishing: 'Plateau' }
+const COLLAPSED_ROWS = 10
+const fmt = (n) => String(Math.round(n * 10) / 10)
 
 export default function ProgressCharts() {
   const { sessions, program, settings } = useWorkout()
+  const today = getTodayStr()
+  const [period, setPeriod] = useState('run')
+  const [selected, setSelected] = useState(null)
+  // The list's filters live here so they survive a trip to a lift's page and back.
+  const [list, setList] = useState({ group: 'All', sort: 'gain', query: '', includeRetired: false, expanded: false })
+  const listScroll = useRef(0)
+  const [open, setOpen] = useState({})
+  const toggle = (key) => setOpen(o => ({ ...o, [key]: !o[key] }))
+
+  // A lift's page opens at its top; coming back returns to the row that was tapped.
+  const openLift = (id) => { listScroll.current = window.scrollY; setSelected(id) }
+  useLayoutEffect(() => {
+    window.scrollTo(0, selected ? 0 : listScroll.current)
+  }, [selected])
+
+  const runStart = useMemo(() => periodStart(sessions, 'run', today), [sessions, today])
+  const progress = useMemo(
+    () => buildProgress({ sessions, program, library: EXERCISE_LIBRARY, period, today }),
+    [sessions, program, period, today],
+  )
 
   if (sessions.length === 0) {
     return (
@@ -40,390 +57,319 @@ export default function ProgressCharts() {
           <TrendingUp size={40} className="text-muted/30 mb-4" />
           <h2 className="font-display text-2xl text-text tracking-wider mb-2">NO WORKOUTS YET</h2>
           <p className="text-sm text-muted leading-relaxed max-w-xs">
-            Log some workouts to see your progress charts and personal records.
+            Log a few workouts and this is where the trend shows up.
           </p>
         </div>
       </div>
     )
   }
 
+  const selectedLift = selected && progress.lifts.find(l => l.id === selected)
+  if (selectedLift) {
+    return (
+      <LiftDetail
+        lift={selectedLift}
+        start={progress.start}
+        sessions={sessions}
+        program={program}
+        settings={settings}
+        onBack={() => setSelected(null)}
+      />
+    )
+  }
+
+  const periods = [
+    ['30d', '30 days'],
+    ['run', `Since ${shortDate(runStart)}`],
+    ['all', 'All time'],
+  ]
+
   return (
     <div className="pb-6">
       <div className="px-5 pt-4 pb-3">
         <h2 className="font-display text-2xl tracking-wider text-text">PROGRESS</h2>
+        <div className="flex gap-1.5 mt-2.5" role="group" aria-label="Period">
+          {periods.map(([key, label]) => (
+            <button
+              key={key}
+              onClick={() => setPeriod(key)}
+              aria-pressed={period === key}
+              className={`px-3 py-1.5 rounded-full text-[11px] font-mono border transition-colors active:opacity-70 ${period === key ? 'bg-accent/10 border-accent/35 text-accent' : 'border-border text-muted'}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
-      <div className="px-4 space-y-4">
-        <BodyTracker />
-        <WeeklySummary sessions={sessions} />
-        <NextWeights />
-        <MuscleGroupVolume sessions={sessions} />
-        <MuscleGroupTracker sessions={sessions} />
-        <StrengthTrends sessions={sessions} unit={settings.unit} />
-        <WeeklySetsTrend sessions={sessions} />
-        <PersonalRecords sessions={sessions} unit={settings.unit} />
+      <div className="px-4 space-y-3">
+        <StrengthHero progress={progress} />
+        <GroupSplit groups={progress.groups} />
+        <TrainingGrid sessions={sessions} today={today} start={progress.start} />
+        <LiftRanking lifts={progress.lifts} unit={settings.unit} view={list} setView={setList} onSelect={openLift} />
+
+        <Fold title="Body" summary={bodySummary(settings, today)} open={open.body} onToggle={() => toggle('body')}>
+          <BodyTracker />
+        </Fold>
+        <Fold title="Next weights" summary="What to load next session" open={open.next} onToggle={() => toggle('next')}>
+          <NextWeights />
+        </Fold>
+        <Fold title="Muscle sets" summary="Sets per muscle, last 4 weeks" open={open.muscles} onToggle={() => toggle('muscles')}>
+          <MuscleGroupTracker sessions={sessions} />
+        </Fold>
       </div>
     </div>
   )
 }
 
-function WeeklySummary({ sessions }) {
-  const workouts = calcWorkoutsThisWeek(sessions)
-  const totalSets = calcWeeklyTotalSets(sessions, 0)
-  const streak = calcStreak(sessions)
+// Bodyweight is kept in pounds, the same as the weigh-in card shows it.
+function bodySummary(settings, today) {
+  const body = withDefaults(settings.body)
+  const now = currentWeight(body, today)
+  if (!now) return 'Log a weigh-in'
+  const goal = goalProgress(body, today)
+  const weight = `${now.weight.toFixed(1)} lb`
+  if (!goal) return weight
+  return goal.reached ? `${weight} · goal reached` : `${weight} · ${goal.toGo.toFixed(1)} to goal`
+}
 
+// A section that is one line until it is opened. The line carries the one figure worth
+// seeing without opening it.
+function Fold({ title, summary, open, onToggle, children }) {
   return (
-    <div className="bg-card border border-border rounded-xl px-4 py-3.5">
-      <p className="text-[10px] font-mono text-muted uppercase tracking-wider mb-3">This Week</p>
-      <div className="grid grid-cols-3 gap-3">
-        <div className="text-center">
-          <p className="text-2xl font-mono font-medium text-accent">{workouts}</p>
-          <p className="text-[10px] font-mono text-muted mt-0.5">Workouts</p>
-        </div>
-        <div className="text-center">
-          <p className="text-2xl font-mono font-medium text-text">{totalSets}</p>
-          <p className="text-[10px] font-mono text-muted mt-0.5">Total Sets</p>
-        </div>
-        <div className="text-center">
-          <div className="flex items-center justify-center gap-1">
-            <Flame size={16} className={streak > 0 ? 'text-accent-secondary' : 'text-muted/30'} />
-            <p className="text-2xl font-mono font-medium text-text">{streak}</p>
-          </div>
-          <p className="text-[10px] font-mono text-muted mt-0.5">Week Streak</p>
-        </div>
-      </div>
+    <div>
+      <button
+        onClick={onToggle}
+        aria-expanded={!!open}
+        className="w-full flex items-center justify-between gap-3 bg-card border border-border rounded-xl px-4 py-3.5 text-left active:opacity-70"
+      >
+        <span className="text-[10px] font-mono text-muted uppercase tracking-wider shrink-0">{title}</span>
+        <span className="flex items-center gap-2 min-w-0">
+          <span className="text-[11px] font-mono text-text/80 truncate">{summary}</span>
+          <ChevronDown size={14} className={`text-muted shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
+        </span>
+      </button>
+      {open && <div className="mt-2">{children}</div>}
     </div>
   )
 }
 
-function MuscleGroupVolume({ sessions }) {
-  const muscleData = useMemo(() => {
-    const setsMap = calcSetsPerMuscleGroup(sessions, EXERCISE_LIBRARY, 0)
-    return MUSCLE_GROUP_ORDER.map(muscle => ({
-      muscle,
-      sets: setsMap[muscle] || 0,
-    })).filter(d => d.sets > 0 || MUSCLE_GROUP_ORDER.indexOf(d.muscle) < 6) // Always show top 6
-  }, [sessions])
+function StrengthHero({ progress }) {
+  const { summary, index, start } = progress
+  if (summary.change == null) {
+    return (
+      <div className="bg-card border border-border rounded-xl px-4 py-5">
+        <p className="text-[10px] font-mono text-muted uppercase tracking-wider">Strength · all lifts</p>
+        <p className="font-display text-3xl tracking-wide text-muted leading-none mt-2">NOT ENOUGH YET</p>
+        <p className="text-[11px] font-mono text-muted leading-snug mt-2">
+          A lift needs two sessions since {shortDate(start)} before it can be compared with itself. Try a longer period.
+        </p>
+      </div>
+    )
+  }
+  const tone = toneOfChange(summary.change)
+  const values = index.map(w => w.value)
+  const W = 320
+  const H = 112
+  // Zero is always on the chart, so the line is read against where the period started.
+  const domain = [Math.min(0, ...values), Math.max(0.01, ...values)]
+  const pts = linePoints(values, W, H, 8, domain)
+  const zeroY = linePoints([0], W, H, 8, domain)[0][1]
+  const line = pts.map(p => p.join(',')).join(' ')
+  const last = pts[pts.length - 1]
 
   return (
-    <div className="bg-card border border-border rounded-xl px-4 py-3.5">
-      <div className="flex items-center justify-between mb-3">
-        <p className="text-[10px] font-mono text-muted uppercase tracking-wider">Sets Per Muscle Group</p>
-        <p className="text-[10px] font-mono text-muted">This Week</p>
+    <div className={`bg-card border rounded-xl px-4 pt-3.5 pb-3 ${summary.change > 0.025 ? 'border-accent/30' : 'border-border'}`}>
+      <p className="text-[10px] font-mono text-muted uppercase tracking-wider">Strength · all lifts</p>
+      <div className="flex items-end justify-between gap-3 mt-1">
+        <p className={`font-display text-7xl tracking-wide leading-[0.85] ${tone.text}`}>{pct(summary.change)}</p>
+        <p className="text-[11px] font-mono text-muted text-right leading-relaxed pb-0.5">
+          <span className="text-accent">{summary.up} up</span>
+          {' · '}
+          <span className={summary.flat ? 'text-accent-secondary' : ''}>{summary.flat} flat</span>
+          <br />
+          <span className={summary.down ? 'text-red-400' : ''}>{summary.down} down</span>
+        </p>
       </div>
-      <div className="space-y-2">
-        {muscleData.map(({ muscle, sets }) => {
-          const band = bandFor(muscle)
-          const zone = zoneOf(muscle, sets)
-          const scale = band.high * 1.25
-          return (
-            <div key={muscle} className="flex items-center gap-2">
-              <p className="text-[10px] font-mono text-muted w-20 text-right shrink-0">{muscle}</p>
-              <div className="flex-1 h-5 bg-bg rounded-full overflow-hidden relative">
-                <div
-                  className="h-full rounded-full transition-all duration-500"
-                  style={{
-                    width: `${Math.min((sets / scale) * 100, 100)}%`,
-                    backgroundColor: ZONE_FILL[zone],
-                    minWidth: sets > 0 ? '8px' : '0',
-                  }}
-                />
-                {/* Band edges for this muscle */}
-                <div className="absolute top-0 bottom-0 w-px bg-muted/20" style={{ left: `${(band.min / scale) * 100}%` }} />
-                <div className="absolute top-0 bottom-0 w-px bg-muted/20" style={{ left: `${(band.high / scale) * 100}%` }} />
-              </div>
-              <p className={`text-xs font-mono w-8 text-right shrink-0 ${ZONE_TEXT[zone]}`}>
-                {sets}
-              </p>
-            </div>
-          )
-        })}
+      {pts.length > 1 && (
+        <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto mt-2" role="img" aria-label={`Average strength change by week, ending at ${pct(summary.change)}`}>
+          <line x1="8" x2={W - 8} y1={zeroY} y2={zeroY} stroke="#2a2d30" strokeWidth="1" strokeDasharray="3 4" />
+          <polygon points={`${pts[0][0]},${zeroY} ${line} ${last[0]},${zeroY}`} fill={tone.color} opacity="0.09" />
+          <polyline points={line} fill="none" stroke={tone.color} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+          <circle cx={last[0]} cy={last[1]} r="4.5" fill={tone.color} />
+        </svg>
+      )}
+      <div className="flex justify-between text-[10px] font-mono text-muted mt-1">
+        <span>{shortDate(start)}</span>
+        <span>Today</span>
       </div>
-      <div className="flex items-center justify-center gap-3 mt-3 pt-2 border-t border-border">
-        <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-red-400" /><span className="text-[9px] font-mono text-muted">Below range</span></span>
-        <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-accent" /><span className="text-[9px] font-mono text-muted">Efficient</span></span>
-        <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-accent-secondary" /><span className="text-[9px] font-mono text-muted">Diminishing returns</span></span>
-      </div>
-      <p className="text-[9px] font-mono text-muted/40 text-center mt-1.5 leading-snug">
-        More sets keep adding growth, just less per set — above the range is low return, not harmful.
+      <p className="text-[10px] font-mono text-muted/60 leading-snug mt-2">
+        The average of {summary.compared} lifts, each against its own first session in this period. Weight and reps both count.
       </p>
     </div>
   )
 }
 
-function MuscleGroupTracker({ sessions }) {
-  const weekLabels = useMemo(() => {
-    return [0, 1, 2, 3].map(w => {
-      if (w === 0) return 'This Wk'
-      const d = new Date(getWeekStart(getTodayStr(), w) + 'T12:00:00')
-      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-    })
-  }, [])
+function GroupSplit({ groups }) {
+  return (
+    <div className="grid grid-cols-3 gap-2">
+      {GROUPS.map(name => {
+        const g = groups[name]
+        const tone = toneOfChange(g.change)
+        return (
+          <div key={name} className="bg-card border border-border rounded-xl px-3 py-2.5 min-w-0">
+            <p className="text-[10px] font-mono text-muted uppercase tracking-wider">{name}</p>
+            <p className={`font-display text-3xl tracking-wide leading-none mt-1.5 ${tone.text}`}>{g.change == null ? '—' : pct(g.change)}</p>
+            <div className="mt-1.5 h-6">
+              <Sparkline values={g.index.map(w => w.value)} width={84} height={24} color={tone.color} strokeWidth={2} className="w-full h-full" label={`${name} strength by week`} />
+            </div>
+            <p className="text-[9px] font-mono text-muted/60 mt-1">{g.compared} lift{g.compared === 1 ? '' : 's'}</p>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
 
-  const weeklyData = useMemo(() => {
-    return MUSCLE_GROUP_ORDER.map(muscle => {
-      const weeks = [0, 1, 2, 3].map(w => {
-        const setsMap = calcSetsPerMuscleGroup(sessions, EXERCISE_LIBRARY, w)
-        return setsMap[muscle] || 0
-      })
-      return { muscle, weeks }
-    })
-  }, [sessions])
-
-  const ZONE_BG = { none: '', below: 'bg-red-400/5', effective: 'bg-accent/5', diminishing: 'bg-accent-secondary/5' }
-  const ZONE_BADGE_BG = { none: '', below: 'bg-red-400/10', effective: 'bg-accent/10', diminishing: 'bg-accent-secondary/10' }
+function TrainingGrid({ sessions, today, start }) {
+  const weeks = useMemo(() => trainingWeeks(sessions, today), [sessions, today])
+  const streak = calcStreak(sessions)
+  if (weeks.length === 0) return null
+  const month = (dateStr) => new Date(dateStr + 'T12:00:00').toLocaleDateString('en-US', { month: 'short' })
+  const marks = weeks.length > 8
+    ? [weeks[0], weeks[Math.floor((weeks.length - 1) / 2)], weeks[weeks.length - 1]]
+    : [weeks[0], weeks[weeks.length - 1]]
+  const total = weeks.reduce((n, w) => n + w.days.filter(d => d.trained && d.date >= start).length, 0)
 
   return (
     <div className="bg-card border border-border rounded-xl px-4 py-3.5">
-      <div className="flex items-center justify-between mb-3">
-        <p className="text-[10px] font-mono text-muted uppercase tracking-wider">Muscle Group Tracker</p>
-        <p className="text-[10px] font-mono text-muted">4-Week View</p>
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="text-[10px] font-mono text-muted uppercase tracking-wider">Training days</p>
+        <p className="text-[10px] font-mono text-accent">
+          {streak > 0 ? `${streak} week${streak === 1 ? '' : 's'} running at 3+` : `${total} since ${shortDate(start)}`}
+        </p>
+      </div>
+      <div
+        className="grid gap-[2px] mt-3"
+        style={{ gridTemplateRows: 'repeat(7, 1fr)', gridAutoFlow: 'column', gridAutoColumns: '1fr' }}
+        role="img"
+        aria-label={`${total} training days since ${shortDate(start)}`}
+      >
+        {weeks.flatMap(w => w.days.map(d => (
+          <div
+            key={d.date}
+            className="aspect-square rounded-[2px]"
+            style={{ background: d.trained ? ACCENT : '#222527', opacity: d.future ? 0.35 : d.trained && d.date < start ? 0.4 : 1 }}
+          />
+        )))}
+      </div>
+      <div className="flex justify-between text-[10px] font-mono text-muted mt-1.5">
+        {marks.map(w => <span key={w.week}>{month(w.week)}</span>)}
+      </div>
+    </div>
+  )
+}
+
+function LiftRanking({ lifts, unit, view, setView, onSelect }) {
+  const { group, sort, query, includeRetired, expanded } = view
+  const set = (patch) => setView(v => ({ ...v, ...patch }))
+
+  // A search looks everywhere: someone typing a name wants that lift, whether or not it
+  // is still in the program.
+  const rows = useMemo(
+    () => rankLifts(lifts, { group, sort, query, includeRetired: includeRetired || query.trim() !== '' }),
+    [lifts, group, sort, query, includeRetired],
+  )
+  const retired = lifts.filter(l => !l.inProgram && l.sessions > 0).length
+  const collapsible = !query && rows.length > COLLAPSED_ROWS + 2
+  const visible = collapsible && !expanded ? rows.slice(0, COLLAPSED_ROWS) : rows
+
+  const pill = (active) => `px-2.5 py-1 rounded-full text-[10px] font-mono border transition-colors active:opacity-70 ${active ? 'bg-accent/10 border-accent/35 text-accent' : 'border-border text-muted'}`
+  const w = (n) => (n === 0 ? 'BW' : `${fmt(displayWeight(n, unit))} ${unit}`)
+
+  return (
+    <div className="bg-card border border-border rounded-xl px-4 py-3.5">
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="text-[10px] font-mono text-muted uppercase tracking-wider">Every lift{sort === 'gain' ? ', ranked' : ''}</p>
+        <p className="text-[10px] font-mono text-muted">{rows.length} lift{rows.length === 1 ? '' : 's'}</p>
       </div>
 
-      {/* Header row */}
-      <div className="flex items-center gap-1 mb-1.5">
-        <div className="w-[72px] shrink-0" />
-        {weekLabels.map((label, i) => (
-          <div key={i} className={`flex-1 text-center text-[8px] font-mono uppercase tracking-wider ${i === 0 ? 'text-accent' : 'text-muted/50'}`}>
-            {label}
-          </div>
-        ))}
-        <div className="w-12 shrink-0 text-center text-[8px] font-mono text-muted/50 uppercase">Status</div>
+      <div className="relative mt-3">
+        <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted/60 pointer-events-none" />
+        <input
+          type="text"
+          value={query}
+          onChange={e => set({ query: e.target.value })}
+          placeholder="Find a lift"
+          aria-label="Find a lift"
+          className="w-full bg-bg border border-border rounded-lg pl-8 pr-8 py-2 text-sm font-body text-text placeholder:text-muted/40 focus:outline-none focus:border-accent/40"
+        />
+        {query && (
+          <button onClick={() => set({ query: '' })} aria-label="Clear search" className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1.5 text-muted active:opacity-70">
+            <X size={13} />
+          </button>
+        )}
       </div>
 
-      {/* Muscle group rows */}
-      <div className="space-y-0.5">
-        {weeklyData.map(({ muscle, weeks }) => {
-          const currentZone = zoneOf(muscle, weeks[0])
+      <div className="flex items-center gap-1.5 mt-2.5 flex-wrap">
+        <div className="flex gap-1.5" role="group" aria-label="Muscle group">
+          {['All', ...GROUPS].map(g => (
+            <button key={g} onClick={() => set({ group: g, expanded: false })} aria-pressed={group === g} className={pill(group === g)}>{g}</button>
+          ))}
+        </div>
+        <span className="flex-1" />
+        <div className="flex gap-1.5" role="group" aria-label="Order">
+          <button onClick={() => set({ sort: 'gain' })} aria-pressed={sort === 'gain'} className={pill(sort === 'gain')}>Gain</button>
+          <button onClick={() => set({ sort: 'az' })} aria-pressed={sort === 'az'} className={pill(sort === 'az')}>A–Z</button>
+        </div>
+      </div>
+
+      <div className="mt-1.5">
+        {rows.length === 0 && (
+          <p className="text-xs font-mono text-muted text-center py-6">{query ? 'No lift by that name.' : 'No lifts here yet.'}</p>
+        )}
+        {visible.map((lift, i) => {
+          const tone = toneOf(lift)
+          const figure = lift.change != null ? (lift.status === 'flat' ? 'flat' : pct(lift.change)) : '—'
+          const sub = lift.latest
+            ? `${w(lift.latest.weight)} × ${lift.latest.topReps}${lift.timed ? ' sec' : ''}${lift.status === 'single' ? ' · 1 session' : ''}${lift.status === 'none' ? ` · last ${shortDate(lift.latest.date)}` : ''}`
+            : 'Not logged yet'
           return (
-            <div key={muscle} className="flex items-center gap-1">
-              <p className="text-[10px] font-mono text-muted w-[72px] text-right shrink-0 truncate">{muscle}</p>
-              {weeks.map((sets, i) => {
-                const zone = zoneOf(muscle, sets)
-                return (
-                  <div key={i} className={`flex-1 text-center py-1 rounded ${ZONE_BG[zone]}`}>
-                    <span className={`text-xs font-mono font-medium ${ZONE_TEXT[zone]}`}>{sets || '·'}</span>
-                  </div>
-                )
-              })}
-              <div className={`w-12 shrink-0 text-center py-0.5 rounded-full text-[8px] font-mono ${ZONE_TEXT[currentZone]} ${ZONE_BADGE_BG[currentZone]}`}>
-                {ZONE_LABEL[currentZone]}
-              </div>
-            </div>
+            <button
+              key={lift.id}
+              onClick={() => onSelect(lift.id)}
+              className={`w-full flex items-center gap-2.5 py-2.5 text-left active:opacity-70 ${i > 0 ? 'border-t border-border/60' : ''}`}
+            >
+              {sort === 'gain' && <span className="text-[10px] font-mono text-muted/60 w-4 text-right shrink-0">{lift.change != null ? i + 1 : ''}</span>}
+              <span className="flex-1 min-w-0">
+                <span className={`block text-[13px] font-body truncate ${lift.inProgram ? 'text-text' : 'text-text/60'}`}>{lift.name}</span>
+                <span className="block text-[10px] font-mono text-muted mt-0.5 truncate">{sub}</span>
+              </span>
+              <Sparkline values={lift.points.map(p => p.score)} color={tone.color} className="shrink-0" label={`${lift.name} trend`} />
+              <span className={`text-xs font-mono font-medium w-11 text-right shrink-0 ${tone.text}`}>{figure}</span>
+              <ChevronRight size={13} className="text-muted/40 shrink-0 -ml-1" />
+            </button>
           )
         })}
       </div>
 
-      {/* Legend */}
-      <div className="flex items-center justify-center gap-3 mt-3 pt-2 border-t border-border">
-        <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-red-400" /><span className="text-[9px] font-mono text-muted">Below range</span></span>
-        <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-accent" /><span className="text-[9px] font-mono text-muted">Efficient</span></span>
-        <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-accent-secondary" /><span className="text-[9px] font-mono text-muted">Diminishing</span></span>
-      </div>
-    </div>
-  )
-}
-
-function StrengthTrends({ sessions, unit }) {
-  const [selectedExercise, setSelectedExercise] = useState('')
-
-  const allExercises = useMemo(() => {
-    const map = new Map()
-    sessions.forEach(s => {
-      s.exercises.forEach(ex => {
-        if (!map.has(ex.exerciseId)) map.set(ex.exerciseId, ex.name)
-      })
-    })
-    return Array.from(map.entries()).map(([id, name]) => ({ id, name }))
-  }, [sessions])
-
-  const exerciseId = selectedExercise || allExercises[0]?.id || ''
-
-  const chartData = useMemo(() => {
-    return sessions
-      .filter(s => s.exercises.some(e => e.exerciseId === exerciseId))
-      .map(s => {
-        const ex = s.exercises.find(e => e.exerciseId === exerciseId)
-        const bestSet = ex.sets.reduce((best, set) => {
-          if (!set.completed) return best
-          const e1rm = calcEstimated1RM(set.weight, set.reps)
-          return (!best || e1rm > best.e1rm) ? { ...set, e1rm } : best
-        }, null)
-        return bestSet ? {
-          date: formatDate(s.date),
-          e1rm: Math.round(displayWeight(bestSet.e1rm, unit)),
-          weight: displayWeight(bestSet.weight, unit),
-          reps: bestSet.reps,
-          rpe: bestSet.rpe || null,
-        } : null
-      })
-      .filter(Boolean)
-  }, [sessions, exerciseId, unit])
-
-  // Trend indicator: compare avg of last 2 vs previous 2
-  const trend = useMemo(() => {
-    if (chartData.length < 4) return 'neutral'
-    const recent = chartData.slice(-2).reduce((s, d) => s + d.e1rm, 0) / 2
-    const prior = chartData.slice(-4, -2).reduce((s, d) => s + d.e1rm, 0) / 2
-    if (recent > prior * 1.02) return 'up'
-    if (recent < prior * 0.98) return 'down'
-    return 'neutral'
-  }, [chartData])
-
-  return (
-    <div className="bg-card border border-border rounded-xl px-4 py-3.5">
-      <div className="flex items-center justify-between mb-3">
-        <p className="text-[10px] font-mono text-muted uppercase tracking-wider">Strength Trend</p>
-        <div className="flex items-center gap-1">
-          {trend === 'up' && <TrendingUp size={14} className="text-accent" />}
-          {trend === 'down' && <TrendingDown size={14} className="text-red-400" />}
-          {trend === 'neutral' && <Minus size={14} className="text-muted" />}
-          <span className={`text-[10px] font-mono ${trend === 'up' ? 'text-accent' : trend === 'down' ? 'text-red-400' : 'text-muted'}`}>
-            {trend === 'up' ? 'Gaining' : trend === 'down' ? 'Declining' : 'Stable'}
-          </span>
-        </div>
-      </div>
-
-      <select
-        value={exerciseId}
-        onChange={e => setSelectedExercise(e.target.value)}
-        className="w-full bg-bg border border-border rounded-lg px-3 py-2 text-sm font-body text-text mb-3 focus:outline-none focus:border-accent/30 appearance-none"
-        style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'12\' height=\'12\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'%236b6e72\' stroke-width=\'2\'%3E%3Cpath d=\'M6 9l6 6 6-6\'/%3E%3C/svg%3E")', backgroundRepeat: 'no-repeat', backgroundPosition: 'right 12px center' }}
-      >
-        {allExercises.map(ex => (
-          <option key={ex.id} value={ex.id}>{ex.name}</option>
-        ))}
-      </select>
-
-      {chartData.length > 1 ? (
-        <ResponsiveContainer width="100%" height={200}>
-          <LineChart data={chartData}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#222527" />
-            <XAxis dataKey="date" tick={{ fontSize: 9, fill: '#6b6e72', fontFamily: 'DM Mono' }} stroke="#222527" />
-            <YAxis tick={{ fontSize: 10, fill: '#6b6e72', fontFamily: 'DM Mono' }} stroke="#222527" width={40} domain={['dataMin - 10', 'dataMax + 10']} />
-            <Tooltip contentStyle={TOOLTIP_STYLE} labelStyle={{ color: '#e2e2e2' }} formatter={(val, name, props) => {
-              const rpe = props.payload?.rpe
-              return [`${val} ${unit}${rpe ? ` (RPE ${rpe})` : ''}`, 'Est. 1RM']
-            }} />
-            <Line type="monotone" dataKey="e1rm" stroke="#e8ff47" strokeWidth={2} dot={{ fill: '#e8ff47', r: 3 }} activeDot={{ r: 5 }} />
-          </LineChart>
-        </ResponsiveContainer>
-      ) : (
-        <p className="text-xs font-mono text-muted text-center py-6">Need 2+ sessions to show trend.</p>
+      {collapsible && (
+        <button
+          onClick={() => set({ expanded: !expanded })}
+          className="w-full mt-1 py-2.5 rounded-lg border border-border text-[11px] font-mono text-muted active:opacity-70"
+        >
+          {expanded ? 'Show fewer' : `Show all ${rows.length}`}
+        </button>
       )}
-      <p className="text-[9px] font-mono text-muted/50 text-center mt-1">Estimated 1RM ({unit}) — Epley formula</p>
-    </div>
-  )
-}
 
-function WeeklySetsTrend({ sessions }) {
-  const weeklyData = useMemo(() => {
-    const data = []
-    for (let w = 7; w >= 0; w--) {
-      const sets = calcWeeklyTotalSets(sessions, w)
-      const weekDate = new Date(getWeekStart(getTodayStr(), w) + 'T12:00:00')
-      data.push({
-        week: weekDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-        sets,
-      })
-    }
-    return data
-  }, [sessions])
-
-  const hasData = weeklyData.some(d => d.sets > 0)
-
-  return (
-    <div className="bg-card border border-border rounded-xl px-4 py-3.5">
-      <p className="text-[10px] font-mono text-muted uppercase tracking-wider mb-3">Weekly Total Sets (8 Weeks)</p>
-      {hasData ? (
-        <ResponsiveContainer width="100%" height={180}>
-          <BarChart data={weeklyData}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#222527" />
-            <XAxis dataKey="week" tick={{ fontSize: 9, fill: '#6b6e72', fontFamily: 'DM Mono' }} stroke="#222527" />
-            <YAxis tick={{ fontSize: 10, fill: '#6b6e72', fontFamily: 'DM Mono' }} stroke="#222527" width={30} />
-            <Tooltip contentStyle={TOOLTIP_STYLE} labelStyle={{ color: '#e2e2e2' }} formatter={(val) => [val, 'Sets']} />
-            <Bar dataKey="sets" fill="#e8ff47" radius={[4, 4, 0, 0]} />
-          </BarChart>
-        </ResponsiveContainer>
-      ) : (
-        <p className="text-xs font-mono text-muted text-center py-6">No data yet.</p>
-      )}
-    </div>
-  )
-}
-
-function PersonalRecords({ sessions, unit }) {
-  const allExercises = useMemo(() => {
-    const map = new Map()
-    sessions.forEach(s => {
-      s.exercises.forEach(ex => {
-        if (!map.has(ex.exerciseId)) map.set(ex.exerciseId, ex.name)
-      })
-    })
-    return Array.from(map.entries()).map(([id, name]) => ({ id, name }))
-  }, [sessions])
-
-  const records = useMemo(() => {
-    return allExercises
-      .map(ex => {
-        const pr = findPR(sessions, ex.id)
-        if (!pr) return null
-        const e1rm = calcEstimated1RM(pr.weight, pr.reps)
-        const days = daysSince(pr.date)
-        return { ...ex, ...pr, e1rm, days }
-      })
-      .filter(Boolean)
-      .sort((a, b) => a.name.localeCompare(b.name))
-  }, [sessions, allExercises])
-
-  const getDaysColor = (days) => {
-    if (days <= 30) return 'text-accent'
-    if (days <= 60) return 'text-yellow-400'
-    return 'text-red-400'
-  }
-
-  const getDaysBg = (days) => {
-    if (days <= 30) return 'border-accent/20'
-    if (days <= 60) return 'border-yellow-400/20'
-    return 'border-red-400/20'
-  }
-
-  return (
-    <div className="bg-card border border-border rounded-xl px-4 py-3.5">
-      <div className="flex items-center justify-between mb-3">
-        <p className="text-[10px] font-mono text-muted uppercase tracking-wider">Personal Records</p>
-        <p className="text-[10px] font-mono text-muted">A–Z</p>
-      </div>
-      {records.length > 0 ? (
-        <div className="space-y-1.5">
-          {records.map(rec => (
-            <div
-              key={rec.id}
-              className={`flex items-center gap-3 bg-bg border rounded-lg px-3 py-2.5 ${getDaysBg(rec.days)}`}
-            >
-              <Trophy size={13} className={getDaysColor(rec.days) + ' shrink-0'} />
-              <div className="flex-1 min-w-0">
-                <p className="text-xs font-body font-medium text-text truncate">{rec.name}</p>
-                <p className="text-[10px] font-mono text-muted mt-0.5">
-                  {rec.weight === 0 ? 'BW' : `${displayWeight(rec.weight, unit)} ${unit}`} × {rec.reps} reps
-                  {rec.rpe && <span className="text-accent-secondary/70 ml-1">@ RPE {rec.rpe}</span>}
-                </p>
-              </div>
-              <div className="text-right shrink-0">
-                <p className="text-sm font-mono font-medium text-accent">
-                  {Math.round(displayWeight(rec.e1rm, unit))}
-                </p>
-                <p className="text-[9px] font-mono text-muted">est. 1RM</p>
-              </div>
-              <div className={`text-right shrink-0 ${getDaysColor(rec.days)}`}>
-                <p className="text-[10px] font-mono">{rec.days}d</p>
-                <p className="text-[9px] font-mono text-muted">ago</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <p className="text-xs font-mono text-muted text-center py-6">No records yet.</p>
+      {retired > 0 && (
+        <button
+          onClick={() => set({ includeRetired: !includeRetired })}
+          aria-pressed={includeRetired}
+          className="w-full mt-2 text-[10px] font-mono text-muted/70 text-center py-1.5 active:opacity-70"
+        >
+          {includeRetired ? `Hide the ${retired} lifts you no longer do` : `Include ${retired} lift${retired === 1 ? '' : 's'} you no longer do`}
+        </button>
       )}
     </div>
   )
