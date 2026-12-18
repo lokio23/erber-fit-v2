@@ -5,6 +5,7 @@ import { recommend, exerciseHistory, describe, engineOptions } from '../../utils
 import { liftPoints, comparable } from '../../utils/progress'
 import { ACCENT, linePoints } from './Sparkline'
 import { pct, toneOf, shortDate } from './format'
+import { niceScale } from './scale'
 
 const fmt = (n) => String(Math.round(n * 10) / 10)
 
@@ -124,7 +125,7 @@ export default function LiftDetail({ lift, start, sessions, program, settings, o
               ))}
             </div>
           </div>
-          <HistoryChart series={series} unit={shown === 'reps' ? repsWord : unit} name={lift.name} />
+          <HistoryChart series={series} unit={shown === 'reps' ? repsWord : unit} name={lift.name} whole={shown !== 'weight'} />
           {recordChanged && (
             <p className="text-[10px] font-mono text-muted/70 leading-snug mt-2">
               Compared from {shortDate(measuredFrom)}. Before that this lift was logged a different way, so the earlier numbers are shown but not counted.
@@ -153,15 +154,28 @@ export default function LiftDetail({ lift, start, sessions, program, settings, o
   )
 }
 
-function HistoryChart({ series, unit, name }) {
+// Dotted lines at round values, each labelled in a gutter on the left, so any dot can be
+// read against them. The scale is stretched to the outer two lines.
+const GRID = '#3d4246'
+const LABEL = '#6b6e72'
+
+function HistoryChart({ series, unit, name, whole }) {
   if (series.length < 2) {
     return <p className="text-xs font-mono text-muted text-center py-8">{series.length === 1 ? 'One session so far. The line starts with the second.' : 'Nothing logged yet.'}</p>
   }
   const W = 320
-  const H = 130
-  const pts = linePoints(series.map(s => s.value), W, H, 10)
+  const H = 140
+  const PAD = 10
   const values = series.map(s => s.value)
   const [min, max] = [Math.min(...values), Math.max(...values)]
+  const { ticks, domain } = niceScale(values, { whole })
+  const labels = ticks.map(fmt)
+  // Room for the longest label at 9 units of mono type, and a gap before the lines start.
+  const gutter = Math.max(...labels.map(l => l.length)) * 5.5 + 8
+  const plot = W - gutter
+  const yOf = (v) => linePoints([v], plot, H, PAD, domain)[0][1]
+  const pts = linePoints(values, plot, H, PAD, domain).map(([x, y]) => [+(x + gutter).toFixed(1), y])
+  const floor = yOf(domain[0])
   const last = pts[pts.length - 1]
   return (
     <div>
@@ -170,12 +184,18 @@ function HistoryChart({ series, unit, name }) {
         <span className="text-text">{fmt(values[values.length - 1])} {unit}</span>
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label={`${name}: ${fmt(values[0])} to ${fmt(values[values.length - 1])} ${unit} over ${series.length} sessions`}>
-        <polygon points={`10,${H - 4} ${pts.map(p => p.join(',')).join(' ')} ${W - 10},${H - 4}`} fill="rgba(232,255,71,0.07)" />
+        {ticks.map((t, i) => (
+          <g key={t}>
+            <line x1={gutter} x2={W - 2} y1={yOf(t)} y2={yOf(t)} stroke={GRID} strokeWidth="1" strokeDasharray="1 4" strokeLinecap="round" />
+            <text x={gutter - 6} y={yOf(t)} dy="3.2" textAnchor="end" fontSize="9" fontFamily="'DM Mono', monospace" fill={LABEL}>{labels[i]}</text>
+          </g>
+        ))}
+        <polygon points={`${pts[0][0]},${floor} ${pts.map(p => p.join(',')).join(' ')} ${last[0]},${floor}`} fill="rgba(232,255,71,0.07)" />
         <polyline points={pts.map(p => p.join(',')).join(' ')} fill="none" stroke={ACCENT} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
         {series.length <= 24 && pts.slice(0, -1).map(([x, y], i) => <circle key={i} cx={x} cy={y} r="2.2" fill="#0a0a0a" stroke={ACCENT} strokeWidth="1.2" />)}
         <circle cx={last[0]} cy={last[1]} r="4" fill={ACCENT} />
       </svg>
-      <div className="flex justify-between text-[10px] font-mono text-muted mt-1">
+      <div className="flex justify-between text-[10px] font-mono text-muted mt-1" style={{ paddingLeft: `${(gutter / W) * 100}%` }}>
         <span>{shortDate(series[0].date)}</span>
         <span>{series.length} sessions</span>
         <span>{shortDate(series[series.length - 1].date)}</span>
