@@ -180,7 +180,11 @@ export function getSessionsInWeek(sessions, weeksAgo = 0) {
 // counting that fit the data best in Pelland et al. Untagged exercises
 // (customs, pre-tagging library) fall back to muscleGroups at full weight.
 export function calcSetsPerMuscleGroup(sessions, exerciseLibrary, weeksAgo = 0) {
-  const weekSessions = getSessionsInWeek(sessions, weeksAgo)
+  return setsPerMuscle(getSessionsInWeek(sessions, weeksAgo), exerciseLibrary)
+}
+
+// The same count over any set of sessions, for a week that is not the current one.
+export function setsPerMuscle(weekSessions, exerciseLibrary) {
   const muscleMap = {}
 
   const byId = {}

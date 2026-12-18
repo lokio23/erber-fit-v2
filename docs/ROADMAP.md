@@ -76,7 +76,7 @@ Visibly changes every number on the Progress tab. Separate commit so it can be r
 
 ### Nice to have if the session has room
 
-- [ ] Post-workout summary: volume vs last time, PRs hit, sets completed.
+- [x] Post-workout summary: volume vs last time, PRs hit, sets completed. Built as Stage 1.12.
 - [x] Demote RPE to opt-in — now one tap behind an RPE button instead of always on screen.
 
 ---
@@ -316,6 +316,33 @@ was put off was passed over if he forgot.
 - [x] **Stored as `settings.postponed`** (`{ key, since, date }`), so it syncs with the rest of
       the settings. Only training after `since` counts, by the time of the sets logged. No
       session and no part of the program is changed; any workout can still be picked by hand.
+
+## Stage 1.12 — The workout on one screen (December 2026)
+
+Finishing a workout showed a banner and nothing else. The owner screenshots his sessions and
+talks them through with Claude, so the finish screen is built for that: one screen, readable
+with nothing else beside it.
+
+- [x] **Summary card** (`WorkoutSummary.jsx`, maths in `utils/summary.js`). Total volume as the
+      headline, one bar for how many lifts went up, stayed the same or went down, then every
+      lift with its sets and what changed. Opens on COMPLETE WORKOUT, from the Summary button
+      on the finish banner, and from any session in History — which matters because Complete
+      is rarely tapped on the way out of the gym.
+- [x] **Each lift is compared with the last time it was done in the same workout**, falling
+      back to the last time anywhere. The card says what changed and no more: more or less
+      weight, or at the same weight more or fewer reps over the sets both sessions have. It
+      does not rule on whether 5 lb more for two reps fewer was a better day. A lift that has
+      not moved says for how many sessions running.
+- [x] **Volume is compared over lifts done both times only**, so a swapped or skipped lift
+      does not move it, and timed lifts are left out (a carry's seconds are not reps).
+- [x] **Copy for Claude.** Plain text with the session, the four sessions before it for each
+      lift, the app's advice for next time, bodyweight and the week's sets per muscle.
+- [ ] History's own volume figure still counts timed lifts, so it reads higher than the card
+      on a day with a carry.
+- [ ] Nothing here was tested on a real phone: the one-screen fit and the copy button were
+      checked at 390 x 844 in the browser.
+
+---
 
 ## Stage 2 — Exercise variety
 
