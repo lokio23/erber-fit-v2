@@ -3,6 +3,8 @@ import { ChevronDown, ChevronLeft, ChevronRight, Calendar, List } from 'lucide-r
 import { useWorkout } from '../WorkoutContext'
 import { calcSessionVolume, formatDate, displayWeight } from '../utils/calculations'
 import { exerciseDisplayName } from '../data/workouts'
+import { trainingMinutes } from '../utils/summary'
+import WorkoutSummary from './WorkoutSummary'
 
 export default function WorkoutHistory() {
   const { sessions, settings } = useWorkout()
@@ -86,6 +88,8 @@ function SessionRow({ session, expanded, onToggle, unit }) {
   const completedSets = session.exercises.reduce((t, e) => t + e.sets.length, 0)
   const totalSets = session.exercises.reduce((t, e) => t + e.targetSets, 0)
   const isComplete = completedSets >= totalSets
+  const [showSummary, setShowSummary] = useState(false)
+  const minutes = trainingMinutes(session)
 
   return (
     <div className="bg-card border border-border rounded-xl overflow-hidden">
@@ -142,13 +146,22 @@ function SessionRow({ session, expanded, onToggle, unit }) {
               )}
             </div>
           ))}
-          {trainingSpan(session) !== null && (
-            <p className="text-[10px] font-mono text-muted/50 pt-2 border-t border-border">
-              Duration: {formatDuration(trainingSpan(session))}
+          <div className="flex items-center justify-between gap-3 pt-2 border-t border-border">
+            <p className="text-[10px] font-mono text-muted/50">
+              {minutes !== null ? `Duration: ${formatDuration(minutes)}` : ''}
             </p>
-          )}
+            {completedSets > 0 && (
+              <button
+                onClick={() => setShowSummary(true)}
+                className="min-h-11 px-4 rounded-lg border border-accent/30 bg-accent/10 text-xs font-mono text-accent active:opacity-70"
+              >
+                Summary
+              </button>
+            )}
+          </div>
         </div>
       )}
+      {showSummary && <WorkoutSummary session={session} onClose={() => setShowSummary(false)} />}
     </div>
   )
 }
@@ -243,21 +256,6 @@ function CalendarView({ sessions, month, onMonthChange, onSelectDate }) {
       </div>
     </div>
   )
-}
-
-// Time actually spent training: start of the session through the LAST logged set.
-// Using completedAt instead made a session read 7h 14m because the Complete button
-// was tapped hours after the last set.
-function trainingSpan(session) {
-  const stamps = [...(session.exercises || []), ...(session.warmupExercises || [])]
-    .flatMap(ex => (ex.sets || []).map(s => s.timestamp))
-    .filter(Boolean)
-    .sort()
-  const start = session.startedAt || stamps[0]
-  const end = stamps.length ? stamps[stamps.length - 1] : session.completedAt
-  if (!start || !end) return null
-  const mins = Math.floor((new Date(end) - new Date(start)) / 60000)
-  return mins >= 0 ? mins : null
 }
 
 function formatDuration(mins) {

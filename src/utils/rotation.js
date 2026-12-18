@@ -23,7 +23,7 @@ export function rotationKeys(program) {
 
 // Which workout a session was. Sessions from before workoutKey was recorded only have
 // the name.
-function workoutKeyOf(session, program, rotation) {
+export function workoutKeyOf(session, program, rotation) {
   if (rotation.includes(session.workoutKey)) return session.workoutKey
   return rotation.find(key => program[key].name === session.workoutName) || null
 }

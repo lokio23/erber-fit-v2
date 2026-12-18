@@ -4,6 +4,7 @@ import ExerciseCard from './ExerciseCard'
 import ProgramEditor from './ProgramEditor'
 import ConfirmDialog from './ConfirmDialog'
 import NextWeights from './NextWeights'
+import WorkoutSummary from './WorkoutSummary'
 import { useWorkout } from '../WorkoutContext'
 import { EXERCISE_LIBRARY } from '../data/workouts'
 import { countCompletedSets, countTotalSets, getWeeksSinceDate, isDeloadActive, getDeloadSets, getTodayStr, getDateStrFromNow, formatDate, daysSince, isProgressStalled } from '../utils/calculations'
@@ -20,6 +21,7 @@ export default function TodayWorkout({ onStartTimer, onOpenProgress }) {
   const [pickedKey, setPickedKey] = useState(null)
   const [editing, setEditing] = useState(false)
   const [confirmAction, setConfirmAction] = useState(null)
+  const [showSummary, setShowSummary] = useState(false)
 
   const todayStr = getTodayStr()
   const tabs = useMemo(() => [...rotationKeys(program), ...(program.abs ? ['abs'] : [])], [program])
@@ -360,8 +362,14 @@ export default function TodayWorkout({ onStartTimer, onOpenProgress }) {
             </p>
           </div>
           <button
+            onClick={() => setShowSummary(true)}
+            className="min-h-11 px-3 rounded-lg border border-accent/30 bg-accent/10 text-[11px] font-mono text-accent shrink-0 active:opacity-70"
+          >
+            Summary
+          </button>
+          <button
             onClick={() => resumeSession(session.id)}
-            className="text-[10px] font-mono text-accent/70 underline shrink-0 active:opacity-70"
+            className="min-h-11 px-1 text-[10px] font-mono text-accent/70 underline shrink-0 active:opacity-70"
           >
             Resume
           </button>
@@ -473,9 +481,12 @@ export default function TodayWorkout({ onStartTimer, onOpenProgress }) {
           title="COMPLETE WORKOUT"
           message="Finish this session? Your logged sets will be saved to history."
           confirmLabel="Complete"
-          onConfirm={() => { completeSession(session.id); setConfirmAction(null) }}
+          onConfirm={() => { completeSession(session.id); setConfirmAction(null); setShowSummary(true) }}
           onCancel={() => setConfirmAction(null)}
         />
+      )}
+      {showSummary && session && (
+        <WorkoutSummary session={session} onClose={() => setShowSummary(false)} />
       )}
       {confirmAction?.type === 'abort' && (
         <ConfirmDialog
