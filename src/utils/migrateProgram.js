@@ -3,7 +3,7 @@ import { DEFAULT_PROGRAM, EXERCISE_LIBRARY } from '../data/workouts'
 // 8 is skipped on purpose. Revision 8 in docs/PROGRAM-AUDIT.md changed how the log is
 // read and left the program alone, so there was nothing to migrate; skipping it keeps
 // the numbers here and in that document the same.
-export const PROGRAM_VERSION = 12
+export const PROGRAM_VERSION = 13
 
 // The default program, stamped as current. Anything that hands out a fresh program
 // must use this rather than DEFAULT_PROGRAM itself. An unstamped program reads as
@@ -194,6 +194,35 @@ function placeLast(stored, next, spec) {
   }
 }
 
+// v13 — three lifts moved earlier. See docs/PROGRAM-AUDIT.md, Revision 13.
+//
+// Order does not change growth, but a lift gains most strength when it comes first, a
+// big lift done after isolation work for its helper muscles is limited by them, and
+// what comes last is what a short session loses. Each pair is [lift, the lift it now
+// follows]:
+//
+//   - PUSH B: the flat dumbbell press was after six sets of triceps isolation.
+//   - LEGS A: the Romanian deadlift, a spine-loaded lift, was after seven quad sets.
+//   - PULL A: the lateral raise goes ahead of the curls, and the EZ bar curl joins the
+//     other curl instead of trailing the hanging leg raise.
+const REVISION_13_ORDER = {
+  monday: [['flat_db_press', 'incline_barbell_press']],
+  sunday: [['romanian_deadlift', 'barbell_squat']],
+  saturday: [['cable_lateral_raise', 'face_pull'], ['ez_bar_curl', 'incline_db_curl']],
+}
+
+// Moves a lift up to directly follow another. Only ever earlier: a day that lacks
+// either lift, or already has the lift ahead of that point, is left as it is.
+function moveUpTo(day, id, anchorId) {
+  const exercises = day.exercises || []
+  const from = exercises.findIndex(e => e.id === id)
+  const anchor = exercises.findIndex(e => e.id === anchorId)
+  if (from === -1 || anchor === -1 || from <= anchor + 1) return day
+  const moved = exercises[from]
+  const rest = exercises.filter((_, i) => i !== from)
+  return { ...day, exercises: [...rest.slice(0, anchor + 1), moved, ...rest.slice(anchor + 1)] }
+}
+
 // Library entries carry muscleGroups for the picker; program entries don't.
 function fromLibrary(id) {
   const found = EXERCISE_LIBRARY.find(e => e.id === id)
@@ -328,6 +357,13 @@ export function migrateProgram(prog) {
   }
 
   if (from < 12) placeLast(prog, next, REVISION_12_LAST)
+
+  if (from < 13) {
+    for (const [dayKey, moves] of Object.entries(REVISION_13_ORDER)) {
+      if (!next[dayKey]) continue
+      for (const [id, anchorId] of moves) next[dayKey] = moveUpTo(next[dayKey], id, anchorId)
+    }
+  }
 
   next._version = PROGRAM_VERSION
   return next
