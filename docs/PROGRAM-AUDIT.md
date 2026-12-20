@@ -807,3 +807,47 @@ default program.
 One lift, two rep targets (see Revision 8): the Seated DB Shoulder Press is 8–10 on PUSH A
 and 10–12 on PUSH B in the default program, and the Incline Dumbbell Press is three sets on
 PUSH A and four on PUSH B.
+
+## Revision 15 — three lifts cut to shorten the sessions, December 2026
+
+Program version 15. Lifts removed only; nothing added, and no set count, rep range, rest or
+order changes.
+
+The whole six-day cycle was counted the way the Progress tab counts, a full set for a
+lift's main muscle and half for a helper, on the program as used after Revision 14. Per week
+is at the 4.5 sessions the log has averaged.
+
+| Muscle | Per cycle before | Per cycle after | Per week after | Band |
+|---|---|---|---|---|
+| Back | 27.5 | 24.5 | 18.4 | 10–20 |
+| Quads | 26 | 20 | 15 | 10–20 |
+| Glutes | 24 | 21 | 15.8 | 10–20 |
+| Biceps | 20.5 | 20.5 | 15.4 | 10–20 |
+| Triceps | 19 | 17.5 | 13.1 | 10–20 |
+| Chest | 18.5 | 17 | 12.8 | 10–20 |
+| Hamstrings | 16.5 | 16.5 | 12.4 | 10–20 |
+| Calves | 16 | 16 | 12 | 10–20 |
+| Core | 15 | 15 | 11.3 | 4–12 |
+| Side Delts | 14 | 14 | 10.5 | 10–20 |
+| Rear Delts | 13.5 | 13.5 | 10.1 | 10–20 |
+| Front Delts | 10 | 10 | 7.5 | 6–16 |
+
+Nothing was missing. The problem was the other way round: sessions ran 24 to 27 working sets
+on top of eight warm-up sets, and the oldest pattern in the log is the last lifts of a
+session being cut (ROADMAP, Stage 1.6).
+
+| Day | Change | Why |
+|---|---|---|
+| LEGS A, LEGS B | Leg Press removed, 3 × 10–12 on each | Put back by hand after Stage 1.5 dropped it. Each leg day had four quad lifts and 13 quad sets; per-session returns flatten near 11 fractional sets for one muscle (hypertrophy report) [⚠ inference from dose-response]. Quads stay at 20 a cycle |
+| PULL B | Cable Pullover removed, 3 × 12–15 | Back was the one muscle over its band at the current pace, and this was the third back lift on the longest pull day |
+
+Offered and declined: cutting the EZ Bar Curl on PULL A from four sets to two. That session
+carries 12 biceps sets counting the pulling; the owner chose to keep it.
+
+Noted for the shoulders and not acted on: side and rear delts sit just above the floor of
+their band at 4.5 sessions a week, and they are where extra sets would go if fuller shoulders
+are wanted. Front delts get one direct lift and need no more. No change to the six days
+closes the left–right gap under the same-for-both-sides rule of Revision 14.
+
+The default program has no leg press, so there only the pullover goes. The count was made on
+the copy of the program in the offline test build, not read from the phone.

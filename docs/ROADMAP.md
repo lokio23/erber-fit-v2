@@ -359,6 +359,17 @@ and the program change is Revision 14 in [`PROGRAM-AUDIT.md`](PROGRAM-AUDIT.md).
       after a few months, the next step is an in-person look at how that shoulder presses.
 - [ ] Not checked on a real phone: the reminders add one or two lines under the weight.
 
+## Stage 1.14 — Shorter sessions (December 2026)
+
+A count of the whole cycle, muscle by muscle, found nothing missing and three muscles with
+more sets than they could use. Revision 15 in [`PROGRAM-AUDIT.md`](PROGRAM-AUDIT.md).
+
+- [x] **Leg press off both leg days, cable pullover off PULL B.** Nine working sets fewer a
+      cycle; every muscle still inside its band.
+- [ ] The EZ Bar Curl on PULL A stays at four sets, by choice.
+- [ ] Side and rear delts are just above their floor at 4.5 sessions a week. Extra shoulder
+      work, if wanted, belongs there.
+
 ---
 
 ## Stage 2 — Exercise variety

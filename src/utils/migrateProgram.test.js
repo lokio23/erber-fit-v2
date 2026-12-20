@@ -39,6 +39,10 @@ const after14 = (list) => list.map(x => {
 // as removed so that a later update does not bring it.
 const removed14 = (removedIds) => [...new Set([...(removedIds || []), 'seated_db_shoulder_press'])]
 
+// A day as revision 15 leaves it, for the tests of earlier revisions: it runs in the same
+// pass and takes the leg press off the leg days. Takes ids or lifts.
+const after15 = (list) => list.filter(x => (typeof x === 'string' ? x : x.id) !== 'leg_press')
+
 // The same, without the cable crunch revision 12 put on the push days.
 function defaultBefore12() {
   const p = defaultBefore14()
@@ -117,7 +121,7 @@ describe('migrateProgram — leaving things alone', () => {
 describe('a fresh program — first launch, or Reset Program Schedule', () => {
   it('is stamped with the current version', () => {
     expect(CURRENT_DEFAULT_PROGRAM._version).toBe(PROGRAM_VERSION)
-    expect(PROGRAM_VERSION).toBe(14)
+    expect(PROGRAM_VERSION).toBe(15)
   })
 
   it('is the default program and nothing else', () => {
@@ -759,9 +763,9 @@ describe('migrateProgram — version 12 to 13, three lifts moved earlier', () =>
     ])
   })
 
-  it('LEGS A: the Romanian deadlift follows the squat, ahead of the leg press', () => {
+  it('LEGS A: the Romanian deadlift follows the squat', () => {
     expect(ids(migrateProgram(version12AsUsed()).sunday)).toEqual([
-      'barbell_squat', 'romanian_deadlift', 'leg_press', 'bulgarian_split_squat', 'leg_extension', 'seated_leg_curl', 'standing_calf_raise',
+      'barbell_squat', 'romanian_deadlift', 'bulgarian_split_squat', 'leg_extension', 'seated_leg_curl', 'standing_calf_raise',
     ])
   })
 
@@ -776,9 +780,10 @@ describe('migrateProgram — version 12 to 13, three lifts moved earlier', () =>
     const before = version12AsUsed()
     const after = migrateProgram(before)
     for (const day of ['monday', 'sunday', 'saturday']) {
-      expect(ids(after[day]).sort(), day).toEqual(after14(ids(before[day])).sort())
-      for (const ex of after14(before[day].exercises)) expect(find(after[day], ex.id)).toEqual(ex)
-      expect(after[day].removedIds).toEqual(day === 'monday' ? removed14(before[day].removedIds) : before[day].removedIds)
+      expect(ids(after[day]).sort(), day).toEqual(after15(after14(ids(before[day]))).sort())
+      for (const ex of after15(after14(before[day].exercises))) expect(find(after[day], ex.id)).toEqual(ex)
+      const removed = day === 'monday' ? removed14(before[day].removedIds) : day === 'sunday' ? [...before[day].removedIds, 'leg_press'] : before[day].removedIds
+      expect(after[day].removedIds).toEqual(removed)
     }
   })
 
@@ -796,7 +801,7 @@ describe('migrateProgram — version 12 to 13, three lifts moved earlier', () =>
     stored.sunday.removedIds = [...stored.sunday.removedIds, 'barbell_squat']
     const after = migrateProgram(stored)
     expect(after.monday.exercises).toEqual(after14(stored.monday.exercises))
-    expect(after.sunday.exercises).toEqual(stored.sunday.exercises)
+    expect(after.sunday.exercises).toEqual(after15(stored.sunday.exercises))
   })
 
   it('never moves a lift later: one already ahead of that point stays put', () => {
@@ -807,7 +812,7 @@ describe('migrateProgram — version 12 to 13, three lifts moved earlier', () =>
     const others = stored.monday.exercises.filter(e => e.id !== 'flat_db_press')
     stored.monday.exercises = [others[0], press, ...others.slice(1)]
     const after = migrateProgram(stored)
-    expect(ids(after.sunday)).toEqual(ids(stored.sunday))
+    expect(ids(after.sunday)).toEqual(after15(ids(stored.sunday)))
     expect(ids(after.monday)).toEqual(after14(ids(stored.monday)))
   })
 
@@ -825,7 +830,7 @@ describe('migrateProgram — version 12 to 13, three lifts moved earlier', () =>
     p._version = 9
     const after = migrateProgram(p)
     expect(ids(after.monday).slice(0, 2)).toEqual(['incline_db_press', 'flat_db_press'])
-    expect(ids(after.sunday).slice(0, 3)).toEqual(['barbell_squat', 'romanian_deadlift', 'leg_press'])
+    expect(ids(after.sunday).slice(0, 3)).toEqual(['barbell_squat', 'romanian_deadlift', 'bulgarian_split_squat'])
     expect(ids(after.saturday).slice(-4)).toEqual(['cable_lateral_raise', 'incline_db_curl', 'ez_bar_curl', 'hanging_leg_raise'])
   })
 })
@@ -941,7 +946,7 @@ describe('migrateProgram — version 13 to 14, separate weights for each arm', (
 
   it('brings a version 13 default program to exactly the current default', () => {
     const after = migrateProgram(version13())
-    expect(after._version).toBe(14)
+    expect(after._version).toBe(PROGRAM_VERSION)
     for (const day of [...DAYS, 'abs']) expect(after[day].exercises, day).toEqual(DEFAULT_PROGRAM[day].exercises)
   })
 
@@ -1005,5 +1010,66 @@ describe('migrateProgram — version 13 to 14, separate weights for each arm', (
     const edited = structuredClone(once)
     edited.monday.exercises[0] = lift('incline_barbell_press', 'Incline Barbell Press', 4, 8, 10, 120, true)
     expect(ids(migrateProgram(JSON.parse(JSON.stringify(edited))).monday)[0]).toBe('incline_barbell_press')
+  })
+})
+
+describe('migrateProgram — version 14 to 15, three lifts cut to shorten the sessions', () => {
+  const lift = (id, name, sets, repsMin, repsMax, restSeconds = 90, isCompound = false) => ({ id, name, sets, repsMin, repsMax, restSeconds, isBuiltIn: true, isCompound })
+  const PULLOVER = lift('cable_pullover', 'Cable Pullover', 3, 12, 15)
+  const LEG_PRESS = lift('leg_press', 'Leg Press', 3, 10, 12, 120, true)
+
+  // The default program as it stood at version 14: the pullover third on PULL B.
+  function version14() {
+    const p = structuredClone(DEFAULT_PROGRAM)
+    p._version = 14
+    p.tuesday.exercises.splice(2, 0, PULLOVER)
+    return p
+  }
+
+  // With the leg press this user had put back on both leg days, and four sets of the
+  // EZ bar curl on PULL A.
+  function version14AsUsed() {
+    const p = version14()
+    for (const day of ['sunday', 'wednesday']) p[day].exercises.splice(2, 0, LEG_PRESS)
+    p.saturday.exercises.push(lift('ez_bar_curl', 'EZ Bar Curl', 4, 10, 12))
+    return p
+  }
+
+  it('brings a version 14 default program to exactly the current default', () => {
+    const after = migrateProgram(version14())
+    expect(after._version).toBe(15)
+    for (const day of [...DAYS, 'abs']) expect(after[day].exercises, day).toEqual(DEFAULT_PROGRAM[day].exercises)
+  })
+
+  it('takes the leg press off both leg days and the pullover off PULL B, and nothing else', () => {
+    const before = version14AsUsed()
+    const after = migrateProgram(before)
+    for (const day of ['sunday', 'wednesday']) {
+      expect(after[day].exercises, day).toEqual(before[day].exercises.filter(e => e.id !== 'leg_press'))
+      expect(after[day].removedIds).toContain('leg_press')
+    }
+    expect(after.tuesday.exercises).toEqual(before.tuesday.exercises.filter(e => e.id !== 'cable_pullover'))
+    expect(after.tuesday.removedIds).toContain('cable_pullover')
+    for (const day of ['friday', 'monday', 'saturday', 'abs']) expect(after[day].exercises, day).toEqual(before[day].exercises)
+  })
+
+  it('leaves the EZ bar curl on PULL A at four sets', () => {
+    expect(find(migrateProgram(version14AsUsed()).saturday, 'ez_bar_curl')).toMatchObject({ sets: 4, repsMin: 10, repsMax: 12 })
+  })
+
+  it('cuts six leg press sets and three pullover sets a cycle', () => {
+    const sets = (p, id) => DAYS.reduce((n, day) => n + (find(p[day], id)?.sets || 0), 0)
+    const before = version14AsUsed()
+    const after = migrateProgram(before)
+    expect(sets(before, 'leg_press') - sets(after, 'leg_press')).toBe(6)
+    expect(sets(before, 'cable_pullover') - sets(after, 'cable_pullover')).toBe(3)
+  })
+
+  it('runs once: a second pass changes nothing, and a leg press put back afterwards stays', () => {
+    const once = migrateProgram(version14AsUsed())
+    expect(migrateProgram(once)).toBe(once)
+    const edited = structuredClone(once)
+    edited.sunday.exercises.push(LEG_PRESS)
+    expect(ids(migrateProgram(JSON.parse(JSON.stringify(edited))).sunday)).toContain('leg_press')
   })
 })

@@ -3,7 +3,7 @@ import { DEFAULT_PROGRAM, EXERCISE_LIBRARY } from '../data/workouts'
 // 8 is skipped on purpose. Revision 8 in docs/PROGRAM-AUDIT.md changed how the log is
 // read and left the program alone, so there was nothing to migrate; skipping it keeps
 // the numbers here and in that document the same.
-export const PROGRAM_VERSION = 14
+export const PROGRAM_VERSION = 15
 
 // The default program, stamped as current. Anything that hands out a fresh program
 // must use this rather than DEFAULT_PROGRAM itself. An unstamped program reads as
@@ -277,6 +277,21 @@ function swapSlots(stored, next, spec) {
   }
 }
 
+// v15 — three lifts cut to shorten the sessions. See docs/PROGRAM-AUDIT.md, Revision 15.
+//
+// Counted over a cycle, every muscle was inside or above its range, and sessions ran
+// 24 to 27 working sets, long enough that the last lifts were the ones being cut.
+//
+//   - The leg press had been put back on both leg days by hand. Each day then had four
+//     quad lifts and 13 quad sets, where one session stops adding much past about 11.
+//   - Back stood at 27.5 sets a cycle. The cable pullover was the third back lift on
+//     the longest pull day.
+const REVISION_15 = {
+  sunday: { remove: ['leg_press'] },
+  wednesday: { remove: ['leg_press'] },
+  tuesday: { remove: ['cable_pullover'] },
+}
+
 // Library entries carry muscleGroups for the picker; program entries don't.
 function fromLibrary(id) {
   const found = EXERCISE_LIBRARY.find(e => e.id === id)
@@ -425,6 +440,12 @@ export function migrateProgram(prog) {
   }
 
   if (from < 14) swapSlots(prog, next, REVISION_14_SWAPS)
+
+  if (from < 15) {
+    for (const [dayKey, spec] of Object.entries(REVISION_15)) {
+      if (next[dayKey]) next[dayKey] = applyRevision(next[dayKey], spec)
+    }
+  }
 
   next._version = PROGRAM_VERSION
   return next
