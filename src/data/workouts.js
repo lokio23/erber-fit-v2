@@ -35,10 +35,11 @@ export const DEFAULT_PROGRAM = {
     muscleGroups: ['Chest', 'Shoulders', 'Triceps'],
     warmupExercises: PUSH_WARMUPS,
     exercises: [
-      { id: 'incline_barbell_press', name: 'Incline Barbell Press', sets: 4, repsMin: 8, repsMax: 10, restSeconds: 120, isBuiltIn: true, isCompound: true },
+      // Separate weights for each arm on every press but the bench: Revision 14 in docs/PROGRAM-AUDIT.md.
+      { id: 'incline_db_press', name: 'Incline Dumbbell Press', sets: 4, repsMin: 8, repsMax: 10, restSeconds: 120, isBuiltIn: true, isCompound: true },
       { id: 'cable_crossover', name: 'Cable Crossover / Pec Fly', sets: 3, repsMin: 12, repsMax: 15, restSeconds: 90, isBuiltIn: true, isCompound: false },
       { id: 'db_lateral_raise_drop', name: 'DB Lateral Raise drop set', sets: 2, repsMin: 15, repsMax: 25, restSeconds: 90, isBuiltIn: true, isCompound: false },
-      { id: 'machine_shoulder_press', name: 'Machine Shoulder Press', sets: 3, repsMin: 10, repsMax: 12, restSeconds: 120, isBuiltIn: true, isCompound: true },
+      { id: 'seated_db_shoulder_press', name: 'Seated DB Shoulder Press', sets: 3, repsMin: 10, repsMax: 12, restSeconds: 120, isBuiltIn: true, isCompound: true },
       { id: 'ez_bar_skullcrusher', name: 'EZ Bar Skullcrusher', sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90, isBuiltIn: true, isCompound: false },
       { id: 'cable_pushdown', name: 'Cable Pushdown', sets: 3, repsMin: 15, repsMax: 20, restSeconds: 90, isBuiltIn: true, isCompound: false },
       // Calves on the push days too: see Revision 10 in docs/PROGRAM-AUDIT.md.

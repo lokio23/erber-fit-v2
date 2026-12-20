@@ -11,10 +11,37 @@ const ids = (day) => day.exercises.map(e => e.id)
 const find = (day, id) => day.exercises.find(e => e.id === id)
 const setReps = (day, id, min, max) => { const e = find(day, id); e.repsMin = min; e.repsMax = max }
 
-// The default program without the cable crunch revision 12 put on the push days: what
-// every fixture for an earlier version starts from.
-function defaultBefore12() {
+// The default program with the two PUSH B presses revision 14 replaced: the incline
+// press on a barbell and the shoulder press on a machine. What every fixture for an
+// earlier version starts from.
+const BEFORE_14 = {
+  incline_db_press: { id: 'incline_barbell_press', name: 'Incline Barbell Press' },
+  seated_db_shoulder_press: { id: 'machine_shoulder_press', name: 'Machine Shoulder Press' },
+}
+function defaultBefore14() {
   const p = structuredClone(DEFAULT_PROGRAM)
+  p.monday.exercises = p.monday.exercises.map(e => (BEFORE_14[e.id] ? { ...e, ...BEFORE_14[e.id] } : e))
+  return p
+}
+
+// A day as revision 14 leaves it, for the tests of earlier revisions: it runs in the same
+// pass as they do, and gives the two slots to the dumbbell presses. Takes ids or lifts.
+const SWAPPED_BY_14 = {
+  incline_barbell_press: { id: 'incline_db_press', name: 'Incline Dumbbell Press' },
+  machine_shoulder_press: { id: 'seated_db_shoulder_press', name: 'Seated DB Shoulder Press' },
+}
+const after14 = (list) => list.map(x => {
+  const to = SWAPPED_BY_14[typeof x === 'string' ? x : x.id]
+  if (!to) return x
+  return typeof x === 'string' ? to.id : { ...x, ...to }
+})
+// A PUSH B with no machine press has no slot for the shoulder press, which is recorded
+// as removed so that a later update does not bring it.
+const removed14 = (removedIds) => [...new Set([...(removedIds || []), 'seated_db_shoulder_press'])]
+
+// The same, without the cable crunch revision 12 put on the push days.
+function defaultBefore12() {
+  const p = defaultBefore14()
   for (const day of ['friday', 'monday']) p[day].exercises = p[day].exercises.filter(e => e.id !== 'cable_crunch')
   return p
 }
@@ -90,7 +117,7 @@ describe('migrateProgram — leaving things alone', () => {
 describe('a fresh program — first launch, or Reset Program Schedule', () => {
   it('is stamped with the current version', () => {
     expect(CURRENT_DEFAULT_PROGRAM._version).toBe(PROGRAM_VERSION)
-    expect(PROGRAM_VERSION).toBe(13)
+    expect(PROGRAM_VERSION).toBe(14)
   })
 
   it('is the default program and nothing else', () => {
@@ -263,7 +290,7 @@ describe('migrateProgram — version 7 to 9, the December audit', () => {
     const changed = new Set(['face_pull', 'weighted_pullup', 'hanging_leg_raise', 'rear_delt_fly', 'farmer_carry', 'standing_calf_raise', 'cable_crunch', 'db_lateral_raise_drop', 'seated_db_shoulder_press', 'cable_lateral_raise'])
     for (const day of DAYS) {
       const kept = (p) => p[day].exercises.filter(e => !changed.has(e.id))
-      expect(kept(after), day).toEqual(kept(before))
+      expect(kept(after), day).toEqual(after14(kept(before)))
     }
     expect(after.friday.exercises.find(e => e.id === 'cable_lateral_raise')).toEqual(before.friday.exercises.find(e => e.id === 'cable_lateral_raise'))
   })
@@ -329,7 +356,7 @@ describe('migrateProgram — version 9 to 10, calves on the push days', () => {
     const before = version9AsUsed()
     const after = migrateProgram(before)
     for (const day of PUSH) {
-      expect(ids(before12(after[day]))).toEqual(order13(day, [...ids({ exercises: before[day].exercises.filter(keptBy11) }), 'standing_calf_raise']))
+      expect(ids(before12(after[day]))).toEqual(after14(order13(day, [...ids({ exercises: before[day].exercises.filter(keptBy11) }), 'standing_calf_raise'])))
     }
   })
 
@@ -337,7 +364,7 @@ describe('migrateProgram — version 9 to 10, calves on the push days', () => {
     const before = version9AsUsed()
     const after = migrateProgram(before)
     for (const day of PUSH) {
-      expect(before12(after[day]).exercises.slice(0, -1)).toEqual(order13(day, before[day].exercises.filter(keptBy11)))
+      expect(before12(after[day]).exercises.slice(0, -1)).toEqual(after14(order13(day, before[day].exercises.filter(keptBy11))))
     }
     expect(after.monday.removedIds).toEqual(before.monday.removedIds)
     expect(after.friday.removedIds).toEqual(['chest_dip'])
@@ -506,7 +533,7 @@ describe('migrateProgram — version 10 to 11, side delts on the pull days', () 
   it('leaves PUSH B and both leg days as they were', () => {
     const before = version10AsUsed()
     const after = migrateProgram(before)
-    expect(before12(after.monday).exercises).toEqual(before.monday.exercises)
+    expect(before12(after.monday).exercises).toEqual(after14(before.monday.exercises))
     for (const day of ['sunday', 'wednesday', 'abs']) expect(after[day].exercises).toEqual(before[day].exercises)
   })
 
@@ -610,7 +637,7 @@ describe('migrateProgram — version 11 to 12, weighted abs on the push days', (
     const before = version11AsUsed()
     const after = migrateProgram(before)
     for (const day of PUSH) {
-      expect(after[day].exercises.slice(0, -1)).toEqual(order13(day, before[day].exercises))
+      expect(after[day].exercises.slice(0, -1)).toEqual(after14(order13(day, before[day].exercises)))
       expect(after[day].removedIds || []).toEqual(before[day].removedIds || [])
     }
   })
@@ -680,7 +707,7 @@ describe('migrateProgram — version 12 to 13, three lifts moved earlier', () =>
   // The default program as it stood at version 12: on PULL A the lateral raise after
   // the incline curl.
   function version12() {
-    const p = structuredClone(DEFAULT_PROGRAM)
+    const p = defaultBefore14()
     p._version = 12
     const raise = find(p.saturday, 'cable_lateral_raise')
     const rest = p.saturday.exercises.filter(e => e.id !== 'cable_lateral_raise')
@@ -721,13 +748,13 @@ describe('migrateProgram — version 12 to 13, three lifts moved earlier', () =>
 
   it('brings a version 12 default program to exactly the current default', () => {
     const after = migrateProgram(version12())
-    expect(after._version).toBe(13)
+    expect(after._version).toBe(PROGRAM_VERSION)
     for (const day of [...DAYS, 'abs']) expect(after[day].exercises, day).toEqual(DEFAULT_PROGRAM[day].exercises)
   })
 
   it('PUSH B: the flat press follows the incline press, ahead of the triceps work', () => {
     expect(ids(migrateProgram(version12AsUsed()).monday)).toEqual([
-      'incline_barbell_press', 'flat_db_press', 'cable_crossover', 'db_lateral_raise_drop', 'cable_lateral_raise',
+      'incline_db_press', 'flat_db_press', 'cable_crossover', 'db_lateral_raise_drop', 'cable_lateral_raise',
       'ez_bar_skullcrusher', 'single_arm_pushdown', 'standing_calf_raise', 'cable_crunch',
     ])
   })
@@ -749,9 +776,9 @@ describe('migrateProgram — version 12 to 13, three lifts moved earlier', () =>
     const before = version12AsUsed()
     const after = migrateProgram(before)
     for (const day of ['monday', 'sunday', 'saturday']) {
-      expect(ids(after[day]).sort(), day).toEqual(ids(before[day]).sort())
-      for (const ex of before[day].exercises) expect(find(after[day], ex.id)).toEqual(ex)
-      expect(after[day].removedIds).toEqual(before[day].removedIds)
+      expect(ids(after[day]).sort(), day).toEqual(after14(ids(before[day])).sort())
+      for (const ex of after14(before[day].exercises)) expect(find(after[day], ex.id)).toEqual(ex)
+      expect(after[day].removedIds).toEqual(day === 'monday' ? removed14(before[day].removedIds) : before[day].removedIds)
     }
   })
 
@@ -768,7 +795,7 @@ describe('migrateProgram — version 12 to 13, three lifts moved earlier', () =>
     // Deleted in the editor, so the default merge does not put it back.
     stored.sunday.removedIds = [...stored.sunday.removedIds, 'barbell_squat']
     const after = migrateProgram(stored)
-    expect(after.monday.exercises).toEqual(stored.monday.exercises)
+    expect(after.monday.exercises).toEqual(after14(stored.monday.exercises))
     expect(after.sunday.exercises).toEqual(stored.sunday.exercises)
   })
 
@@ -781,7 +808,7 @@ describe('migrateProgram — version 12 to 13, three lifts moved earlier', () =>
     stored.monday.exercises = [others[0], press, ...others.slice(1)]
     const after = migrateProgram(stored)
     expect(ids(after.sunday)).toEqual(ids(stored.sunday))
-    expect(ids(after.monday)).toEqual(ids(stored.monday))
+    expect(ids(after.monday)).toEqual(after14(ids(stored.monday)))
   })
 
   it('runs once: a second pass changes nothing, and an order set afterwards survives a reload', () => {
@@ -797,7 +824,7 @@ describe('migrateProgram — version 12 to 13, three lifts moved earlier', () =>
     const p = version12AsUsed()
     p._version = 9
     const after = migrateProgram(p)
-    expect(ids(after.monday).slice(0, 2)).toEqual(['incline_barbell_press', 'flat_db_press'])
+    expect(ids(after.monday).slice(0, 2)).toEqual(['incline_db_press', 'flat_db_press'])
     expect(ids(after.sunday).slice(0, 3)).toEqual(['barbell_squat', 'romanian_deadlift', 'leg_press'])
     expect(ids(after.saturday).slice(-4)).toEqual(['cable_lateral_raise', 'incline_db_curl', 'ez_bar_curl', 'hanging_leg_raise'])
   })
@@ -876,5 +903,107 @@ describe('migrateProgram — a program from before versions existed', () => {
     const noAbs = legacy()
     delete noAbs.abs
     expect(migrateProgram(noAbs).abs.name).toBe('ABS')
+  })
+})
+
+describe('migrateProgram — version 13 to 14, separate weights for each arm', () => {
+  const lift = (id, name, sets, repsMin, repsMax, restSeconds = 90, isCompound = false) => ({ id, name, sets, repsMin, repsMax, restSeconds, isBuiltIn: true, isCompound })
+
+  function version13() {
+    const p = defaultBefore14()
+    p._version = 13
+    return p
+  }
+
+  // PUSH B as this user had it at version 13: no machine press since revision 9, and a
+  // flat dumbbell press after the incline.
+  function version13AsUsed() {
+    const p = version13()
+    p.monday.exercises = [
+      find(p.monday, 'incline_barbell_press'),
+      lift('flat_db_press', 'Flat Dumbbell Press', 3, 8, 12, 120, true),
+      find(p.monday, 'cable_crossover'),
+      find(p.monday, 'db_lateral_raise_drop'),
+      lift('cable_lateral_raise', 'Cable Lateral Raise', 3, 15, 20),
+      find(p.monday, 'ez_bar_skullcrusher'),
+      lift('single_arm_pushdown', 'Single-Arm Cable Pushdown', 3, 15, 20),
+      find(p.monday, 'standing_calf_raise'),
+      find(p.monday, 'cable_crunch'),
+    ]
+    p.monday.removedIds = ['db_chest_fly', 'machine_shoulder_press', 'cable_pushdown', 'seated_db_shoulder_press']
+    return p
+  }
+
+  it('the fixture has the two presses that shared a load', () => {
+    expect(ids(version13().monday)).toContain('incline_barbell_press')
+    expect(ids(version13().monday)).toContain('machine_shoulder_press')
+  })
+
+  it('brings a version 13 default program to exactly the current default', () => {
+    const after = migrateProgram(version13())
+    expect(after._version).toBe(14)
+    for (const day of [...DAYS, 'abs']) expect(after[day].exercises, day).toEqual(DEFAULT_PROGRAM[day].exercises)
+  })
+
+  it('PUSH B: each press keeps its place, sets, reps and rest', () => {
+    const before = version13()
+    const after = migrateProgram(before)
+    expect(ids(after.monday)).toEqual(after14(ids(before.monday)))
+    expect(find(after.monday, 'incline_db_press')).toMatchObject({ name: 'Incline Dumbbell Press', sets: 4, repsMin: 8, repsMax: 10, restSeconds: 120 })
+    expect(find(after.monday, 'seated_db_shoulder_press')).toMatchObject({ name: 'Seated DB Shoulder Press', sets: 3, repsMin: 10, repsMax: 12, restSeconds: 120 })
+  })
+
+  it('carries over a set count the user had changed on the slot', () => {
+    const stored = version13()
+    Object.assign(find(stored.monday, 'incline_barbell_press'), { sets: 5, repsMin: 6, repsMax: 8, restSeconds: 150 })
+    expect(find(migrateProgram(stored).monday, 'incline_db_press')).toMatchObject({ sets: 5, repsMin: 6, repsMax: 8, restSeconds: 150 })
+  })
+
+  it('as used: the incline press changes and no shoulder press arrives', () => {
+    const before = version13AsUsed()
+    const after = migrateProgram(before)
+    expect(ids(after.monday)).toEqual([
+      'incline_db_press', 'flat_db_press', 'cable_crossover', 'db_lateral_raise_drop', 'cable_lateral_raise',
+      'ez_bar_skullcrusher', 'single_arm_pushdown', 'standing_calf_raise', 'cable_crunch',
+    ])
+    expect(after.monday.removedIds).toEqual(before.monday.removedIds)
+    for (const ex of before.monday.exercises.slice(1)) expect(find(after.monday, ex.id)).toEqual(ex)
+  })
+
+  it('leaves every other day exactly as it was, the bench included', () => {
+    const before = version13AsUsed()
+    const after = migrateProgram(before)
+    for (const day of ['friday', 'tuesday', 'wednesday', 'saturday', 'sunday', 'abs']) expect(after[day].exercises, day).toEqual(before[day].exercises)
+    expect(ids(after.friday)[0]).toBe('bench_press')
+  })
+
+  it('a day whose press was deleted gets no dumbbell press in its place', () => {
+    const stored = version13()
+    stored.monday.exercises = stored.monday.exercises.filter(e => e.id !== 'incline_barbell_press' && e.id !== 'machine_shoulder_press')
+    stored.monday.removedIds = ['incline_barbell_press', 'machine_shoulder_press']
+    const after = migrateProgram(stored)
+    expect(after.monday.exercises).toEqual(stored.monday.exercises)
+    expect(after.monday.removedIds).toEqual(expect.arrayContaining(['incline_db_press', 'seated_db_shoulder_press']))
+    // And the next update's merge does not bring them either.
+    const later = migrateProgram({ ...after, _version: 13 })
+    expect(later.monday.exercises).toEqual(stored.monday.exercises)
+  })
+
+  it('a dumbbell press already on the day stays where it was put, and the barbell one goes', () => {
+    const stored = version13()
+    const own = lift('incline_db_press', 'Incline Dumbbell Press', 2, 10, 12, 120, true)
+    stored.monday.exercises.splice(3, 0, own)
+    const after = migrateProgram(stored)
+    expect(ids(after.monday)).not.toContain('incline_barbell_press')
+    expect(ids(after.monday).filter(id => id === 'incline_db_press')).toHaveLength(1)
+    expect(find(after.monday, 'incline_db_press')).toEqual(own)
+  })
+
+  it('runs once: a second pass changes nothing, and putting the barbell back survives a reload', () => {
+    const once = migrateProgram(version13AsUsed())
+    expect(migrateProgram(once)).toBe(once)
+    const edited = structuredClone(once)
+    edited.monday.exercises[0] = lift('incline_barbell_press', 'Incline Barbell Press', 4, 8, 10, 120, true)
+    expect(ids(migrateProgram(JSON.parse(JSON.stringify(edited))).monday)[0]).toBe('incline_barbell_press')
   })
 })
