@@ -748,3 +748,62 @@ Checked by replaying the migration over the stored program from version 9 and fr
 12: both end in the same order, with every lift's sets, reps and rest unchanged, no lift added
 or lost, tombstones unchanged, three days reordered and five untouched, and a second pass a
 no-op.
+
+## Revision 14 — separate weights for each arm, December 2026
+
+Program version 14. Two lifts on PUSH B change implement; no set count, rep range, rest or
+order changes.
+
+The reason is one observation: the left front delt, running into the side delt, is visibly
+larger than the right, on the non-dominant side. It is sore more often after training, with a
+feeling of pressure, including after one-arm work. No pain, and strength feels equal. The
+evidence was reviewed in
+[`reports/Shoulder asymmetry causes and correction.md`](../reports/Shoulder%20asymmetry%20causes%20and%20correction.md).
+
+What that report found, in short:
+
+- No study has measured deltoid size side to side in lifters, or tested any way of evening it
+  out. Everything below is inference from neighbouring evidence [⚠ inference].
+- A barbell press is not symmetric at the muscle level: two small recordings found unequal
+  left and right activation under one bar (Jarosz 2020; Wojdala 2022), and taking 10% of the
+  load off one end lowers that side's chest and front-delt activity (Saeterbakken 2020).
+- Dumbbells make the load on each side equal. They do not lower front-delt demand: equal on
+  chest presses (Saeterbakken 2011), 11–15% higher overhead (Saeterbakken & Fimland 2013).
+- One-limb and two-limb training grow muscle equally (Kassiano 2025) [META], so the change
+  should cost no growth. Strength follows the style trained, so barbell incline strength
+  will drift.
+- Upper-chest activity peaks at about 30 degrees of incline; above 45 the front delt takes
+  over (Rodríguez-Ridao 2020).
+
+| Day | Change | Why |
+|---|---|---|
+| PUSH B | Incline Barbell Press → Incline Dumbbell Press, still 4 × 8–10 | Each arm lifts its own weight |
+| PUSH B | Machine Shoulder Press → Seated DB Shoulder Press, still 3 × 10–12 | Same. Default program only: as used, this slot went to a lateral raise in Revision 9 and stays that way |
+| PUSH A | Barbell Bench Press kept | The main strength lift, and the one press left where both arms share a load |
+
+Two reminders now show on the cards while logging (`src/data/cues.js`):
+
+- On every lift where each side has its own load: "Both sides do the same. Stop when either
+  side can't." This is the rule chosen for the whole program: identical work left and right,
+  the set ending when either side fails.
+- On both incline presses: "Bench at about 30°."
+
+Considered and declined, on 2026-12-19: extra sets for the right side only, a right-arm-only
+press in place of the PUSH B shoulder press, and left and right tape fields on the Body card.
+The report names extra direct sets for the smaller side as the only tactic that would give it
+a larger stimulus; the choice made was to keep both sides the same. So this revision stops the
+gap being fed by a shared bar and is not expected to close it by itself [⚠ inference]. If the
+left still leads after a few months, an in-person assessment of how that shoulder presses is
+the next step, since soreness after one-arm work points there and not at the bar.
+
+How it is applied: the slot is handed over where it stands, keeping whatever sets, reps and
+rest it had. A day that already had the dumbbell press keeps it where it was put and loses
+the barbell one. A day whose press had been deleted gets nothing, and the dumbbell press is
+recorded as removed so a later update does not bring it. Revision 9's PUSH B rule, which
+turned a hand-placed Seated DB Shoulder Press into a lateral raise, now applies only where the
+machine press had been deleted for it; otherwise it would undo this revision on an old
+default program.
+
+One lift, two rep targets (see Revision 8): the Seated DB Shoulder Press is 8–10 on PUSH A
+and 10–12 on PUSH B in the default program, and the Incline Dumbbell Press is three sets on
+PUSH A and four on PUSH B.

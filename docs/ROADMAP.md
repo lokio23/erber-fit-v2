@@ -342,6 +342,23 @@ with nothing else beside it.
 - [ ] Nothing here was tested on a real phone: the one-screen fit and the copy button were
       checked at 390 x 844 in the browser.
 
+## Stage 1.13 — The same work for both sides (December 2026)
+
+The left front delt has outgrown the right. The evidence is in
+[`reports/Shoulder asymmetry causes and correction.md`](../reports/Shoulder%20asymmetry%20causes%20and%20correction.md)
+and the program change is Revision 14 in [`PROGRAM-AUDIT.md`](PROGRAM-AUDIT.md).
+
+- [x] **Every press but the bench uses a weight in each hand.** On PUSH B the incline barbell
+      press and the machine shoulder press become dumbbell presses, in the same slots.
+- [x] **Two reminders on the cards** (`src/data/cues.js`): match both sides and stop when
+      either one fails, and keep incline benches at about 30 degrees.
+- [ ] **No baseline was taken.** Without tape or rested photos from before the change there
+      is no way to say later whether the gap moved.
+- [ ] **This holds the gap, by the report's reasoning, and does not close it.** Extra work for
+      the right side and per-side fields were offered and declined. If the left still leads
+      after a few months, the next step is an in-person look at how that shoulder presses.
+- [ ] Not checked on a real phone: the reminders add one or two lines under the weight.
+
 ---
 
 ## Stage 2 — Exercise variety

@@ -8,7 +8,7 @@ const FORM_GUIDES = {
   },
   incline_db_press: {
     name: 'Incline Dumbbell Press',
-    setup: 'Bench at 30-45\u00b0. Sit with dumbbells on thighs, kick up one at a time. Shoulder blades retracted and pinched together.',
+    setup: 'Bench at about 30\u00b0. Sit with dumbbells on thighs, kick up one at a time. Shoulder blades retracted and pinched together.',
     execution: 'Lower until you feel a deep stretch in the upper chest. Press straight up and slightly together at the top. Don\u2019t let elbows drop below bench level.',
     mistakes: 'Bench angle too steep (turns it into a shoulder press). Rushing through the bottom stretch \u2014 that\u2019s where the growth stimulus is.',
     injuryWatch: 'If shoulder clicks or aches, reduce angle or switch to neutral grip. Never force past comfortable range at the bottom.',
@@ -120,7 +120,7 @@ const FORM_GUIDES = {
   },
   incline_barbell_press: {
     name: 'Incline Barbell Press',
-    setup: 'Bench at 30-45\u00b0. Same shoulder blade retraction as flat bench. Grip shoulder width or slightly wider.',
+    setup: 'Bench at about 30\u00b0. Same shoulder blade retraction as flat bench. Grip shoulder width or slightly wider.',
     execution: 'Lower to upper chest. Control the descent. Press at a slight backward arc. Don\u2019t let the bar drift to the neck \u2014 keep it over the upper chest.',
     mistakes: 'Bench angle too high (turns it into shoulder press, shifts stress to AC joint). Bar drifting toward the face.',
     injuryWatch: 'AC joint and rotator cuff more exposed on incline than flat. Shoulder pain = lower the bench angle or widen grip slightly.',

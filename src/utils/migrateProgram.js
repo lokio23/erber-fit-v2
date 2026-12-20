@@ -3,7 +3,7 @@ import { DEFAULT_PROGRAM, EXERCISE_LIBRARY } from '../data/workouts'
 // 8 is skipped on purpose. Revision 8 in docs/PROGRAM-AUDIT.md changed how the log is
 // read and left the program alone, so there was nothing to migrate; skipping it keeps
 // the numbers here and in that document the same.
-export const PROGRAM_VERSION = 13
+export const PROGRAM_VERSION = 14
 
 // The default program, stamped as current. Anything that hands out a fresh program
 // must use this rather than DEFAULT_PROGRAM itself. An unstamped program reads as
@@ -223,6 +223,60 @@ function moveUpTo(day, id, anchorId) {
   return { ...day, exercises: [...rest.slice(0, anchor + 1), moved, ...rest.slice(anchor + 1)] }
 }
 
+// v14 — separate weights for each arm. See docs/PROGRAM-AUDIT.md, Revision 14.
+//
+// One front delt had outgrown the other. On a shared bar or a linked machine one arm
+// can take more of the load than the other; with a weight in each hand it cannot. So
+// the two PUSH B presses that shared a load become dumbbell presses, and the bench
+// stays as the one barbell press. Each pair is [the lift leaving, the lift taking its
+// slot]. The slot keeps its sets, reps and rest: the implement is what changes.
+const REVISION_14_SWAPS = {
+  monday: [
+    ['incline_barbell_press', 'incline_db_press'],
+    ['machine_shoulder_press', 'seated_db_shoulder_press'],
+  ],
+}
+
+// Gives a lift's slot to another, in `next`. Both new lifts are also new defaults, so
+// the default merge has already put them on the day, at its end. That copy is taken
+// out and the lift goes where the old one was. Two cases are left alone:
+//
+//   - The user already had the new lift on that day: it stays where they put it, and
+//     the old one goes.
+//   - The old lift is not on the day (deleted, or swapped for something else): there
+//     is no slot to hand over, so the new lift does not arrive either.
+function swapSlots(stored, next, spec) {
+  for (const [dayKey, pairs] of Object.entries(spec)) {
+    if (!next[dayKey]) continue
+    const had = (stored[dayKey]?.exercises || []).map(e => e.id)
+    for (const [fromId, toId] of pairs) {
+      const day = next[dayKey]
+      const exercises = day.exercises || []
+      const tombstones = new Set(day.removedIds || [])
+      const slot = exercises.find(e => e.id === fromId)
+
+      if (had.includes(toId)) {
+        if (slot) next[dayKey] = { ...day, exercises: exercises.filter(e => e.id !== fromId) }
+        continue
+      }
+
+      const withoutMerged = exercises.filter(e => e.id !== toId)
+      if (!slot) {
+        // Recorded as removed, so the next update's merge does not bring it either.
+        tombstones.add(toId)
+        next[dayKey] = { ...day, exercises: withoutMerged, removedIds: [...tombstones] }
+        continue
+      }
+
+      const base = (DEFAULT_PROGRAM[dayKey]?.exercises || []).find(e => e.id === toId) || fromLibrary(toId)
+      if (!base) continue
+      const entry = { ...base, sets: slot.sets, repsMin: slot.repsMin, repsMax: slot.repsMax, restSeconds: slot.restSeconds }
+      tombstones.delete(toId)
+      next[dayKey] = { ...day, exercises: withoutMerged.map(e => (e.id === fromId ? entry : e)), removedIds: [...tombstones] }
+    }
+  }
+}
+
 // Library entries carry muscleGroups for the picker; program entries don't.
 function fromLibrary(id) {
   const found = EXERCISE_LIBRARY.find(e => e.id === id)
@@ -344,7 +398,12 @@ export function migrateProgram(prog) {
 
   if (from < 9) {
     for (const [dayKey, spec] of Object.entries(REVISION_9)) {
-      if (next[dayKey]) next[dayKey] = applyRevision(next[dayKey], spec)
+      if (!next[dayKey]) continue
+      // The PUSH B swap was for a shoulder press put there by hand in place of the
+      // machine press. Since revision 14 that lift is the default on this day, where
+      // it has just arrived through the merge and is not the one revision 9 meant.
+      const byHand = dayKey !== 'monday' || (next[dayKey].removedIds || []).includes('machine_shoulder_press')
+      next[dayKey] = applyRevision(next[dayKey], byHand ? spec : { ...spec, replace: undefined })
     }
   }
 
@@ -364,6 +423,8 @@ export function migrateProgram(prog) {
       for (const [id, anchorId] of moves) next[dayKey] = moveUpTo(next[dayKey], id, anchorId)
     }
   }
+
+  if (from < 14) swapSlots(prog, next, REVISION_14_SWAPS)
 
   next._version = PROGRAM_VERSION
   return next

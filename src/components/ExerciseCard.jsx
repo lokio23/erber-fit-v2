@@ -5,6 +5,7 @@ import FormGuide from './FormGuide'
 import SwapSheet from './SwapSheet'
 import { getSwapOptions } from '../utils/substitution'
 import { getLoadNote, isTimed } from '../data/loadConventions'
+import { getCues } from '../data/cues'
 import { useWorkout } from '../WorkoutContext'
 import { formatRepRange, formatRestTime, findPR, getLastSessionSets, calcEstimated1RM, getTodayStr } from '../utils/calculations'
 import { DEFAULT_STEP, STEP_OPTIONS, recommend, exerciseHistory, goalsForWeight, describe, effortTarget, engineOptions } from '../utils/progression'
@@ -105,6 +106,7 @@ export default function ExerciseCard({ exercise, sessionExercise, sessionId, onS
   const completedSets = sessionExercise?.sets || []
   const targetSets = exercise.sets
   const loadNote = getLoadNote(exercise)
+  const cues = useMemo(() => (isWarmup ? [] : getCues(exercise)), [exercise, isWarmup])
 
   // One weight for the exercise: the recommended one, else last session's.
   const prefillWeight = rec?.weight ?? lastSets[0]?.weight ?? null
@@ -384,9 +386,17 @@ export default function ExerciseCard({ exercise, sessionExercise, sessionId, onS
             </div>
 
             <div className="flex items-start justify-between gap-3 mt-1.5 pl-1">
-              <p className="text-[10px] font-mono text-muted/40 leading-snug">
-                {loadNote}
-              </p>
+              <div className="space-y-0.5">
+                <p className="text-[10px] font-mono text-muted/40 leading-snug">
+                  {loadNote}
+                </p>
+                {/* How to do it, as against how to log it: a shade brighter. */}
+                {cues.map(cue => (
+                  <p key={cue} className="text-[10px] font-mono text-muted/70 leading-snug">
+                    {cue}
+                  </p>
+                ))}
+              </div>
               <div className="flex items-center gap-1 shrink-0" role="group" aria-label="Weight step">
                 <span className="text-[9px] font-mono text-muted/40 uppercase tracking-wider mr-0.5">Step</span>
                 {STEP_OPTIONS.map(option => (
