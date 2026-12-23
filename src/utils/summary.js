@@ -212,6 +212,31 @@ export function buildSummary(session, { sessions = [], program = {}, settings = 
   }
 }
 
+// The best thing about a workout, to open its summary with. Never a figure the table
+// below does not back up, and never a complaint: a day with nothing up is still a day
+// that got done.
+const opening = (text) => text.charAt(0).toUpperCase() + text.slice(1)
+
+export function highlight(summary) {
+  const trained = summary.lifts.filter(l => l.setsDone > 0)
+  if (trained.length === 0) return { title: 'Nothing logged this time', detail: 'It happens. The next one is waiting.' }
+
+  const records = trained.filter(l => l.record)
+  if (records.length > 0) {
+    const [first] = records
+    const more = records.length - 1
+    return {
+      title: `Your best ${first.name} yet`,
+      detail: `${setsText(first.groups, first)}${more ? `, and ${more} more record${more === 1 ? '' : 's'}` : ''}`,
+    }
+  }
+  const up = trained.filter(l => l.status === 'up')
+  if (up.length === 1) return { title: `${opening(up[0].name)} moved up`, detail: `${up[0].text} on last time` }
+  if (up.length > 1) return { title: `${up.length} lifts moved up`, detail: `${opening(up[0].name)}: ${up[0].text}` }
+  if (trained.every(l => l.status === 'new')) return { title: 'First one in the book', detail: 'Now there is something to beat.' }
+  return { title: 'You got it done', detail: `${plural(summary.setsDone, 'set')} in the bank` }
+}
+
 const shortDate = (dateStr) => new Date(dateStr + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 const longDate = (dateStr) => new Date(dateStr + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
 const num = (n) => Math.round(n).toLocaleString('en-US')

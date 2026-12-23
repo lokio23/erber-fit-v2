@@ -5,11 +5,14 @@ import ProgramEditor from './ProgramEditor'
 import ConfirmDialog from './ConfirmDialog'
 import NextWeights from './NextWeights'
 import WorkoutSummary from './WorkoutSummary'
+import RoundTracker from './RoundTracker'
 import { useWorkout } from '../WorkoutContext'
 import { EXERCISE_LIBRARY } from '../data/workouts'
 import { countCompletedSets, countTotalSets, getWeeksSinceDate, isDeloadActive, getDeloadSets, getTodayStr, getDateStrFromNow, formatDate, daysSince, isProgressStalled } from '../utils/calculations'
 import { rotationKeys, nextWorkoutKey, defaultWorkoutKey, lastSessionOfWorkout, pendingPostponement } from '../utils/rotation'
 import { daysSinceWeighIn } from '../utils/body'
+import { recommend, exerciseHistory, unlockProgress, engineOptions } from '../utils/progression'
+import { beforeWorkout, duringWorkout } from '../utils/coach'
 
 const ago = (days) => (days <= 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`)
 
@@ -135,6 +138,18 @@ export default function TodayWorkout({ onStartTimer, onOpenProgress }) {
     if (onStartTimer) onStartTimer(restSeconds)
   }, [onStartTimer])
 
+  // One sentence above the workout, from the log. See utils/coach.js.
+  const coachLine = useMemo(() => {
+    if (session) return duringWorkout({ done: completedSets, total: totalSets })
+    const lastTrained = sessions.filter(s => countCompletedSets(s) > 0).map(s => s.date).sort().at(-1)
+    const rows = effectiveExercises.map(ex => {
+      const rec = recommend(ex, exerciseHistory(sessions, ex.id, ex.name), engineOptions(ex, settings, todayStr))
+      return { id: ex.id, name: ex.name, rec, progress: unlockProgress(rec) }
+    })
+    return beforeWorkout({ rows, unit: settings.unit, daysAway: lastTrained ? daysSince(lastTrained) : null, deload: deloadActive })
+  }, [session, completedSets, totalSets, sessions, effectiveExercises, settings, todayStr, deloadActive])
+  const finished = !!session?.completedAt && !session.resumed
+
   const weighInAge = daysSinceWeighIn(settings.body, todayStr)
   const weighInDue = weighInAge != null && weighInAge >= 7
 
@@ -209,8 +224,8 @@ export default function TodayWorkout({ onStartTimer, onOpenProgress }) {
         <div className="mx-4 mt-3 px-4 py-3 rounded-xl bg-accent-secondary/10 border border-accent-secondary/20 flex items-center gap-3">
           <Zap size={16} className="text-accent-secondary shrink-0" />
           <div className="flex-1">
-            <p className="text-xs font-body font-medium text-accent-secondary">Deload Week</p>
-            <p className="text-[11px] font-mono text-muted mt-0.5">Sets halved — same weight, half volume</p>
+            <p className="text-xs font-body font-medium text-accent-secondary">Easy week</p>
+            <p className="text-[11px] font-mono text-muted mt-0.5">Same weights, half the sets. Let your body catch up.</p>
           </div>
         </div>
       )}
@@ -220,8 +235,8 @@ export default function TodayWorkout({ onStartTimer, onOpenProgress }) {
         <div className="mx-4 mt-3 px-4 py-3 rounded-xl bg-accent-secondary/10 border border-accent-secondary/20 flex items-start gap-3">
           <AlertTriangle size={16} className="text-accent-secondary shrink-0 mt-0.5" />
           <div className="flex-1">
-            <p className="text-xs font-body font-medium text-accent-secondary">Progress has stalled</p>
-            <p className="text-[11px] font-mono text-muted mt-0.5">Your best sets haven't improved lately. A lighter week may help.</p>
+            <p className="text-xs font-body font-medium text-accent-secondary">Could be time for an easy week</p>
+            <p className="text-[11px] font-mono text-muted mt-0.5">Same weights, half the sets, then back at it fresh.</p>
           </div>
           <button
             onClick={() => {
@@ -241,10 +256,12 @@ export default function TodayWorkout({ onStartTimer, onOpenProgress }) {
           onClick={onOpenProgress}
           className="mx-4 mt-3 w-[calc(100%-2rem)] px-4 py-2.5 rounded-xl bg-card border border-border flex items-center justify-between gap-3 text-left active:opacity-70"
         >
-          <span className="text-[11px] font-mono text-muted">Weigh-in due — last was {weighInAge} days ago</span>
+          <span className="text-[11px] font-mono text-muted">{weighInAge} days since your last weigh-in. Hop on when you get a chance.</span>
           <span className="text-[10px] font-mono text-accent uppercase tracking-wider shrink-0">Log it</span>
         </button>
       )}
+
+      {(!session || finished) && <RoundTracker />}
 
       {/* Workout header */}
       <div className="px-5 pt-4 pb-3">
@@ -281,6 +298,11 @@ export default function TodayWorkout({ onStartTimer, onOpenProgress }) {
             </span>
           ))}
         </div>
+
+        {/* Above the lifts, where it is read before anything is picked up. */}
+        {coachLine && !finished && (
+          <p className="text-[15px] font-body text-text leading-snug mt-3">{coachLine}</p>
+        )}
 
         {/* Progress bar — with an active session */}
         {session && (
@@ -355,7 +377,7 @@ export default function TodayWorkout({ onStartTimer, onOpenProgress }) {
         <div className="mx-4 mb-3 px-4 py-4 rounded-xl border border-accent/30 flex items-center gap-3" style={{ background: 'linear-gradient(135deg, rgba(232,255,71,0.12), rgba(232,255,71,0.04), transparent)', boxShadow: '0 0 20px rgba(232,255,71,0.08), inset 0 1px 0 rgba(232,255,71,0.1)' }}>
           <Trophy size={20} className="text-accent shrink-0" style={{ filter: 'drop-shadow(0 0 8px rgba(232,255,71,0.7))' }} />
           <div className="flex-1">
-            <p className="text-sm font-display tracking-wider text-accent">WORKOUT COMPLETE</p>
+            <p className="text-sm font-display tracking-wider text-accent">NICE WORK</p>
             <p className="text-[11px] font-mono text-muted mt-0.5">
               {completedSets} of {totalSets} sets logged
               {nextKey && nextKey !== selectedKey ? ` · next is ${program[nextKey].name}` : ''}
@@ -463,14 +485,14 @@ export default function TodayWorkout({ onStartTimer, onOpenProgress }) {
             style={{ background: 'linear-gradient(135deg, #c8e040, #e8ff47, #f0ff6a)', boxShadow: '0 0 24px rgba(232,255,71,0.35), 0 0 60px rgba(232,255,71,0.1), 0 4px 16px rgba(0,0,0,0.5)' }}
           >
             <CheckCircle2 size={18} />
-            COMPLETE WORKOUT
+            FINISH WORKOUT
           </button>
           <button
             onClick={() => setConfirmAction({ type: 'abort' })}
             className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg border border-accent-secondary/30 text-accent-secondary/70 text-xs font-mono uppercase tracking-wider hover:bg-accent-secondary/5 active:opacity-70 transition-colors"
           >
             <XCircle size={14} />
-            Abort Workout
+            Scrap workout
           </button>
         </div>
       )}
@@ -478,9 +500,10 @@ export default function TodayWorkout({ onStartTimer, onOpenProgress }) {
       {/* Confirm dialogs */}
       {confirmAction?.type === 'complete' && (
         <ConfirmDialog
-          title="COMPLETE WORKOUT"
-          message="Finish this session? Your logged sets will be saved to history."
-          confirmLabel="Complete"
+          title="ALL DONE?"
+          message={completedSets >= totalSets ? 'Every set logged. Let’s see how it went.' : `${completedSets} of ${totalSets} sets logged. That counts. Let’s see how it went.`}
+          confirmLabel="Finish"
+          cancelLabel="Keep going"
           onConfirm={() => { completeSession(session.id); setConfirmAction(null); setShowSummary(true) }}
           onCancel={() => setConfirmAction(null)}
         />
@@ -490,9 +513,10 @@ export default function TodayWorkout({ onStartTimer, onOpenProgress }) {
       )}
       {confirmAction?.type === 'abort' && (
         <ConfirmDialog
-          title="ABORT WORKOUT"
-          message="All logged sets will be discarded. This cannot be undone."
-          confirmLabel="Abort"
+          title="SCRAP THIS WORKOUT?"
+          message="The sets you logged today will be deleted. This can’t be undone."
+          confirmLabel="Scrap it"
+          cancelLabel="Keep going"
           danger
           onConfirm={() => { abortSession(session.id); setConfirmAction(null) }}
           onCancel={() => setConfirmAction(null)}

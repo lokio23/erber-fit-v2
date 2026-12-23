@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
-import { Minus, Plus, Check, RotateCcw, ArrowLeftRight } from 'lucide-react'
+import { Minus, Plus, Check, RotateCcw, ArrowLeftRight, Trophy, ArrowUp } from 'lucide-react'
 import SetLogger from './SetLogger'
 import FormGuide from './FormGuide'
 import SwapSheet from './SwapSheet'
@@ -136,13 +136,28 @@ export default function ExerciseCard({ exercise, sessionExercise, sessionId, onS
   // One more row than the plan, opened on request once the planned sets are done.
   const [extraSet, setExtraSet] = useState(false)
 
+  // A set better than anything logged before, this session's earlier sets included, gets
+  // a moment of its own. It lies over the card's heading and pushes nothing down, so no
+  // button moves under a thumb.
+  const [newBest, setNewBest] = useState(null)
+  useEffect(() => {
+    if (!newBest) return
+    const timer = setTimeout(() => setNewBest(null), 3500)
+    return () => clearTimeout(timer)
+  }, [newBest])
+
   const handleLogSet = (reps, rpe) => {
+    const score = calcEstimated1RM(Number(weight) || 0, reps)
+    if (!isWarmup && currentPR && score > Math.max(...[currentPR, ...completedSets].map(s => calcEstimated1RM(s.weight, s.reps)))) {
+      setNewBest({ weight: Number(weight), reps, was: currentPR })
+    }
     logSet(sessionId, exercise.id, Number(weight) || 0, reps, rpe, !!isWarmup)
     setExtraSet(false)
     if (onSetLogged) onSetLogged(exercise.restSeconds)
   }
 
   const handleRemoveSet = (index) => {
+    setNewBest(null)
     removeSet(sessionId, exercise.id, index, !!isWarmup)
   }
 
@@ -189,6 +204,15 @@ export default function ExerciseCard({ exercise, sessionExercise, sessionId, onS
   const offPlan = rec?.goals && goals && weightSet && Number(weight) !== rec.weight
 
   const allSetsComplete = !readOnly && !isWarmup && completedSets.length >= targetSets
+
+  // The next weight, once this session has earned it. Worked out by the same rule that
+  // will offer it next time, with today's sets counted, so the two cannot disagree.
+  const unlocked = useMemo(() => {
+    if (!allSetsComplete || !sessionId) return null
+    const spec = { id: exercise.id, name: exercise.name, sets: exercise.sets, repsMin: exercise.repsMin, repsMax: exercise.repsMax, isCompound: exercise.isCompound }
+    const after = recommend(spec, exerciseHistory(sessions, exercise.id, exercise.name), engineOptions(spec, settings, getTodayStr()))
+    return after.status === 'increase' ? after.weight : null
+  }, [allSetsComplete, sessionId, sessions, exercise, settings])
 
   // Detect the moment all sets become complete (not on mount)
   const prevCompleteRef = useRef(allSetsComplete)
@@ -242,6 +266,16 @@ export default function ExerciseCard({ exercise, sessionExercise, sessionId, onS
           style={{ top: '50%', left: '50%', '--sx': s.sx, '--sy': s.sy, animationDelay: s.delay }}
         />
       ))}
+
+      {newBest && (
+        <div role="status" className="animate-rise absolute inset-x-2 top-2 z-30 pointer-events-none rounded-lg bg-accent text-bg px-3.5 py-2.5 flex items-center gap-3 shadow-lg shadow-black/50">
+          <Trophy size={20} className="shrink-0" />
+          <div className="min-w-0">
+            <p className="text-sm font-body font-bold leading-tight">New best: {fmtWeight(newBest.weight)} {settings.unit} × {newBest.reps}</p>
+            <p className="text-xs font-body leading-tight mt-0.5 opacity-75">Was {fmtWeight(newBest.was.weight)} × {newBest.was.reps}</p>
+          </div>
+        </div>
+      )}
 
       {/* Header */}
       <div className={`px-4 pt-4 ${readOnly ? 'pb-3' : 'pb-2'}`}>
@@ -448,6 +482,12 @@ export default function ExerciseCard({ exercise, sessionExercise, sessionId, onS
             })}
             {!weightSet && (
               <p className="text-[10px] font-mono text-muted/50 pl-1 pt-0.5">Set a weight to start logging</p>
+            )}
+
+            {unlocked != null && (
+              <p className="flex items-center gap-2 px-3 py-2.5 rounded-lg bg-accent/10 border border-accent/25 text-sm font-body font-semibold text-accent">
+                <ArrowUp size={15} className="shrink-0" /> {fmtWeight(unlocked)} {settings.unit} unlocked for next time
+              </p>
             )}
 
             {/* The plan is done. Anything past it is a choice made in the gym. */}

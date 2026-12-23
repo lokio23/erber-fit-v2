@@ -3,7 +3,8 @@ import { Copy, Check } from 'lucide-react'
 import { useWorkout } from '../WorkoutContext'
 import { EXERCISE_LIBRARY } from '../data/workouts'
 import { getTodayStr } from '../utils/calculations'
-import { buildSummary, summaryText, setsText, percent } from '../utils/summary'
+import CountUp from './CountUp'
+import { buildSummary, highlight, summaryText, setsText, percent } from '../utils/summary'
 
 // One finished workout on one screen, laid out to be screenshotted: every lift, what was
 // done, and how it compared with last time. The fuller record goes out as text through
@@ -55,6 +56,7 @@ export default function WorkoutSummary({ session, onClose }) {
   }
 
   const { counts } = summary
+  const best = highlight(summary)
   const segments = [['up', counts.up], ['same', counts.same], ['down', counts.down], ['new', counts.new]].filter(([, n]) => n > 0)
   const change = summary.volumeChange
   const changeTone = change == null ? 'text-muted' : change > 0.005 ? 'text-accent' : change < -0.005 ? 'text-red-400' : 'text-accent-secondary'
@@ -74,9 +76,15 @@ export default function WorkoutSummary({ session, onClose }) {
           </p>
         </div>
 
-        <p className="text-[10px] font-mono text-muted uppercase tracking-wider mt-3">Total volume</p>
+        {/* The best of the day first. The figures follow for anyone who wants them. */}
+        <div className="animate-rise mt-4 rounded-xl border border-accent/25 bg-accent/10 px-4 py-3.5">
+          <p className="text-xl font-body font-bold text-accent leading-tight">{best.title}</p>
+          <p className="text-sm font-body text-text mt-1">{best.detail}</p>
+        </div>
+
+        <p className="text-[10px] font-mono text-muted uppercase tracking-wider mt-4">Total volume</p>
         <div className="flex items-baseline gap-2">
-          <p className="font-display text-6xl tracking-wide text-accent leading-[0.9]">{Math.round(summary.volume).toLocaleString('en-US')}</p>
+          <p className="font-display text-6xl tracking-wide text-accent leading-[0.9]"><CountUp value={summary.volume} /></p>
           <p className="text-[11px] font-mono text-muted">{summary.unit}</p>
           <p className={`ml-auto text-xs font-mono text-right ${changeTone}`}>
             {change != null ? `${percent(change)} vs ${shortDate(summary.previousDate)}` : summary.previousDate ? `last ${shortDate(summary.previousDate)}` : 'first one logged'}

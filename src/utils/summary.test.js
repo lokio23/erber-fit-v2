@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildSummary, compareLift, groupSets, liftVolume, summaryText, setsText, trainingMinutes, percent } from './summary'
+import { buildSummary, highlight, compareLift, groupSets, liftVolume, summaryText, setsText, trainingMinutes, percent } from './summary'
 import { EXERCISE_LIBRARY } from '../data/workouts'
 
 const set = (weight, reps, i = 0, day = '2026-12-01') => ({ weight, reps, rpe: null, completed: true, timestamp: `${day}T18:${String(10 + i * 4).padStart(2, '0')}:00.000Z` })
@@ -245,5 +245,26 @@ describe('small formatters', () => {
 
   it('writes a change as a percentage with a true minus sign', () => {
     expect([percent(0.061), percent(-0.08), percent(0.001)]).toEqual(['+6%', '−8%', '0%'])
+  })
+})
+
+describe('highlight — the line a summary opens with', () => {
+  const row = (name, status, extra = {}) => ({ name, status, text: '+1 rep', setsDone: 3, groups: [{ weight: 100, reps: [8] }], record: false, ...extra })
+  const of = (...lifts) => highlight({ lifts, setsDone: lifts.reduce((n, l) => n + l.setsDone, 0) })
+
+  it('puts a record first, and counts the others', () => {
+    expect(of(row('Row', 'up'), row('Bench', 'up', { record: true }))).toEqual({ title: 'Your best Bench yet', detail: '100 × 8' })
+    expect(of(row('Bench', 'up', { record: true }), row('Fly', 'up', { record: true })).detail).toBe('100 × 8, and 1 more record')
+  })
+
+  it('then what moved up', () => {
+    expect(of(row('Row', 'up'), row('Fly', 'same'))).toEqual({ title: 'Row moved up', detail: '+1 rep on last time' })
+    expect(of(row('Row', 'up'), row('Fly', 'up')).title).toBe('2 lifts moved up')
+  })
+
+  it('and has something decent to say about any other day', () => {
+    expect(of(row('Row', 'down'), row('Fly', 'same'))).toEqual({ title: 'You got it done', detail: '6 sets in the bank' })
+    expect(of(row('Row', 'new')).title).toBe('First one in the book')
+    expect(of(row('Row', 'skipped', { setsDone: 0 })).title).toBe('Nothing logged this time')
   })
 })

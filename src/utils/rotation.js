@@ -113,6 +113,22 @@ export function nextWorkoutKey(sessions, program, postponed = null) {
   return resume === record.key ? after(record.key) : resume
 }
 
+// How far round the cycle this is: the workouts done since it last started over. It
+// starts over when one comes up a second time, or with the first workout after a full
+// round, so a finished round stays on show until then.
+export function roundSoFar(sessions, program) {
+  const keys = rotationKeys(program)
+  let done = new Set()
+  for (const session of [...(sessions || [])].sort(newestFirst).reverse()) {
+    if (countCompletedSets(session) === 0) continue
+    const key = workoutKeyOf(session, program, keys)
+    if (!key) continue
+    if (done.has(key) || done.size === keys.length) done = new Set()
+    done.add(key)
+  }
+  return { keys, done }
+}
+
 // The workout to show on opening the app: one already started today (an unfinished one
 // first), otherwise the next in the cycle.
 export function defaultWorkoutKey(sessions, program, todayStr, postponed = null) {
