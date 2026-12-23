@@ -21,10 +21,15 @@ describe('the line before a workout', () => {
   })
 
   it('does not promise a weight that is far off, stalled, or has nothing above it', () => {
-    const plain = beforeWorkout({ rows: [] })
+    const plain = 'Same weights, one more rep somewhere. That’s the whole job today.'
     expect(beforeWorkout({ rows: [build('a', 'A', 9, 50)] })).toBe(plain)
     expect(beforeWorkout({ rows: [build('a', 'A', 1, 50, { stalled: true })] })).toBe(plain)
     expect(beforeWorkout({ rows: [build('a', 'A', 1, null)] })).toBe(plain)
+  })
+
+  it('does not say "same weights" when lifts are easing back or new', () => {
+    const eased = { id: 'r', name: 'Row', rec: { status: 'layoff', weight: 140 }, progress: null }
+    expect(beforeWorkout({ rows: [eased, fresh, build('a', 'A', 9, 50)] })).toMatch(/one lift at a time/)
   })
 
   it('welcomes a return, and says nothing of it when nothing was ever logged', () => {

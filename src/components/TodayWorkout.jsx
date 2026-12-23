@@ -6,6 +6,7 @@ import ConfirmDialog from './ConfirmDialog'
 import NextWeights from './NextWeights'
 import WorkoutSummary from './WorkoutSummary'
 import RoundTracker from './RoundTracker'
+import { workoutTone } from '../data/workoutTone'
 import { useWorkout } from '../WorkoutContext'
 import { EXERCISE_LIBRARY } from '../data/workouts'
 import { countCompletedSets, countTotalSets, getWeeksSinceDate, isDeloadActive, getDeloadSets, getTodayStr, getDateStrFromNow, formatDate, daysSince, isProgressStalled } from '../utils/calculations'
@@ -155,6 +156,7 @@ export default function TodayWorkout({ onStartTimer, onOpenProgress }) {
 
   if (!workout) return null
 
+  const tone = workoutTone(workout.name)
   const isWaiting = waiting?.key === selectedKey
   // One workout at a time, and only the one that is next, before anything is logged.
   const canPostpone = !session && !waiting && selectedKey === nextKey && tabs.filter(key => key !== 'abs').length > 1
@@ -192,19 +194,20 @@ export default function TodayWorkout({ onStartTimer, onOpenProgress }) {
               aria-selected={isSelected}
               aria-label={`${program[key].name}${note}`}
               onClick={() => setPickedKey(key)}
+              style={isSelected ? { color: workoutTone(program[key].name) } : undefined}
               className={`relative flex-1 flex flex-col items-center px-1 pt-2 pb-2.5 rounded-md transition-colors active:opacity-70 ${
-                isSelected ? 'text-accent' : isNext ? 'text-text' : 'text-muted hover:text-text'
+                isSelected ? '' : isNext ? 'text-text' : 'text-muted hover:text-text'
               }`}
             >
-              <span className={`text-[11px] font-mono tracking-wider leading-none ${isSelected ? 'font-medium' : ''}`}>
+              <span className={`text-[13px] font-mono tracking-wider leading-none ${isSelected ? 'font-medium' : ''}`}>
                 {word}
               </span>
-              <span className="text-[10px] font-mono leading-none mt-1 opacity-70">
+              <span className="text-[12px] font-mono leading-none mt-1 opacity-70">
                 {letter || ' '}
               </span>
               {/* Accent underline for the workout on screen */}
               {isSelected && (
-                <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-6 h-0.5 rounded-full" style={{ background: 'linear-gradient(to right, transparent, #e8ff47, transparent)', boxShadow: '0 0 6px rgba(232,255,71,0.8)' }} />
+                <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-6 h-0.5 rounded-full" style={{ background: workoutTone(program[key].name) }} />
               )}
               {/* A dot for the next in the cycle, or one already started today */}
               {!isSelected && (isNext || isOpen || isFinished) && (
@@ -225,7 +228,7 @@ export default function TodayWorkout({ onStartTimer, onOpenProgress }) {
           <Zap size={16} className="text-accent-secondary shrink-0" />
           <div className="flex-1">
             <p className="text-xs font-body font-medium text-accent-secondary">Easy week</p>
-            <p className="text-[11px] font-mono text-muted mt-0.5">Same weights, half the sets. Let your body catch up.</p>
+            <p className="text-[13px] font-mono text-muted mt-0.5">Same weights, half the sets. Let your body catch up.</p>
           </div>
         </div>
       )}
@@ -236,13 +239,13 @@ export default function TodayWorkout({ onStartTimer, onOpenProgress }) {
           <AlertTriangle size={16} className="text-accent-secondary shrink-0 mt-0.5" />
           <div className="flex-1">
             <p className="text-xs font-body font-medium text-accent-secondary">Could be time for an easy week</p>
-            <p className="text-[11px] font-mono text-muted mt-0.5">Same weights, half the sets, then back at it fresh.</p>
+            <p className="text-[13px] font-mono text-muted mt-0.5">Same weights, half the sets, then back at it fresh.</p>
           </div>
           <button
             onClick={() => {
               setSettings(prev => ({ ...prev, deloadActiveUntil: getDateStrFromNow(7), lastDeloadDate: getTodayStr() }))
             }}
-            className="text-[10px] font-mono text-accent-secondary underline shrink-0"
+            className="text-[12px] font-mono text-accent-secondary underline shrink-0"
           >
             Start
           </button>
@@ -256,8 +259,8 @@ export default function TodayWorkout({ onStartTimer, onOpenProgress }) {
           onClick={onOpenProgress}
           className="mx-4 mt-3 w-[calc(100%-2rem)] px-4 py-2.5 rounded-xl bg-card border border-border flex items-center justify-between gap-3 text-left active:opacity-70"
         >
-          <span className="text-[11px] font-mono text-muted">{weighInAge} days since your last weigh-in. Hop on when you get a chance.</span>
-          <span className="text-[10px] font-mono text-accent uppercase tracking-wider shrink-0">Log it</span>
+          <span className="text-[13px] font-mono text-muted">{weighInAge} days since your last weigh-in. Hop on when you get a chance.</span>
+          <span className="text-[12px] font-mono text-accent uppercase tracking-wider shrink-0">Log it</span>
         </button>
       )}
 
@@ -265,9 +268,9 @@ export default function TodayWorkout({ onStartTimer, onOpenProgress }) {
 
       {/* Workout header */}
       <div className="px-5 pt-4 pb-3">
-        <p className="text-[10px] font-mono uppercase tracking-widest mb-1">
-          <span className={status === 'Next up' || status === 'In progress' ? 'text-accent' : 'text-muted'}>{status}</span>
-          <span className="text-muted/50"> · {lastLine}</span>
+        <p className="text-[13px] font-body mb-1">
+          <span className={`font-semibold ${status === 'Next up' || status === 'In progress' ? 'text-accent' : 'text-muted'}`}>{status}</span>
+          <span className="text-muted/80"> · {lastLine}</span>
         </p>
         <div className="flex items-center justify-between">
           <div className="flex items-baseline gap-3">
@@ -292,7 +295,8 @@ export default function TodayWorkout({ onStartTimer, onOpenProgress }) {
           {workout.muscleGroups.map(group => (
             <span
               key={group}
-              className="text-[10px] font-mono uppercase tracking-wider text-accent/80 bg-accent/8 border border-accent/15 px-2 py-0.5 rounded-full"
+              className="text-[12px] font-body font-medium px-2.5 py-0.5 rounded-full"
+              style={{ color: tone, background: `${tone}1f` }}
             >
               {group}
             </span>
@@ -308,14 +312,14 @@ export default function TodayWorkout({ onStartTimer, onOpenProgress }) {
         {session && (
           <div className="mt-4">
             <div className="flex items-center justify-between mb-1.5">
-              <span className="text-[11px] font-mono text-muted">
+              <span className="text-[13px] font-mono text-muted">
                 {completedSets} of {totalSets} sets
               </span>
-              <span className="text-[11px] font-mono text-accent">
+              <span className="text-[13px] font-mono text-accent">
                 {Math.round(progress)}%
               </span>
             </div>
-            <div className="h-1.5 rounded-full overflow-hidden" style={{ background: '#1a1c1e', boxShadow: 'inset 0 1px 3px rgba(0,0,0,0.8)' }}>
+            <div className="h-1.5 rounded-full overflow-hidden" style={{ background: '#2c3035', boxShadow: 'inset 0 1px 3px rgba(0,0,0,0.8)' }}>
               <div
                 className="h-full rounded-full transition-all duration-500 ease-out"
                 style={{ width: `${progress}%`, background: 'linear-gradient(to right, #b8cc30, #e8ff47, #f5ff80)', boxShadow: '0 0 8px rgba(232,255,71,0.6), 0 0 2px rgba(232,255,71,1)' }}
@@ -338,27 +342,27 @@ export default function TodayWorkout({ onStartTimer, onOpenProgress }) {
             {canPostpone && (
               <button
                 onClick={handlePostpone}
-                className="mt-1 w-full py-3 text-[11px] font-mono text-muted underline underline-offset-4 decoration-muted/40 active:opacity-70"
+                className="mt-1 w-full py-3 text-[13px] font-mono text-muted underline underline-offset-4 decoration-muted/40 active:opacity-70"
               >
                 Not today — do this one next time
               </button>
             )}
             {isWaiting && (
               <div className="mt-2 pl-3 rounded-lg bg-card border border-border flex items-center justify-between gap-2">
-                <span className="text-[11px] font-mono text-muted">
+                <span className="text-[13px] font-mono text-muted">
                   Postponed {ago(daysSince(waiting.date))}
                   {waiting.standInDone ? ' · up now' : ` · after ${program[nextKey]?.name || 'your next workout'}`}
                 </span>
                 <button
                   onClick={handleClearPostponed}
-                  className="min-w-16 h-11 px-3 text-[10px] font-mono text-accent uppercase tracking-wider shrink-0 active:opacity-70"
+                  className="min-w-16 h-11 px-3 text-[12px] font-mono text-accent uppercase tracking-wider shrink-0 active:opacity-70"
                 >
                   {waiting.standInDone ? 'Skip it' : 'Undo'}
                 </button>
               </div>
             )}
             {otherOpen.length > 0 && (
-              <p className="text-[10px] font-mono text-accent-secondary/80 mt-2">
+              <p className="text-[12px] font-mono text-accent-secondary/80 mt-2">
                 {otherOpen.map(key => program[key].name).join(' and ')} {otherOpen.length === 1 ? 'is' : 'are'} still open today.
               </p>
             )}
@@ -378,20 +382,20 @@ export default function TodayWorkout({ onStartTimer, onOpenProgress }) {
           <Trophy size={20} className="text-accent shrink-0" style={{ filter: 'drop-shadow(0 0 8px rgba(232,255,71,0.7))' }} />
           <div className="flex-1">
             <p className="text-sm font-display tracking-wider text-accent">NICE WORK</p>
-            <p className="text-[11px] font-mono text-muted mt-0.5">
+            <p className="text-[13px] font-mono text-muted mt-0.5">
               {completedSets} of {totalSets} sets logged
               {nextKey && nextKey !== selectedKey ? ` · next is ${program[nextKey].name}` : ''}
             </p>
           </div>
           <button
             onClick={() => setShowSummary(true)}
-            className="min-h-11 px-3 rounded-lg border border-accent/30 bg-accent/10 text-[11px] font-mono text-accent shrink-0 active:opacity-70"
+            className="min-h-11 px-3 rounded-lg border border-accent/30 bg-accent/10 text-[13px] font-mono text-accent shrink-0 active:opacity-70"
           >
             Summary
           </button>
           <button
             onClick={() => resumeSession(session.id)}
-            className="min-h-11 px-1 text-[10px] font-mono text-accent/70 underline shrink-0 active:opacity-70"
+            className="min-h-11 px-1 text-[12px] font-mono text-accent/70 underline shrink-0 active:opacity-70"
           >
             Resume
           </button>
@@ -402,8 +406,8 @@ export default function TodayWorkout({ onStartTimer, onOpenProgress }) {
       {effectiveWarmups.length > 0 && (
         <div className="px-4 mb-2">
           <div className="flex items-center gap-2 mb-2 mt-1">
-            <span className="text-[10px] font-mono text-blue-400/80 uppercase tracking-widest">Warm-Up</span>
-            <span className="text-[10px] font-mono text-muted/50">Light weight, full ROM</span>
+            <span className="text-[12px] font-mono text-blue-400/80 uppercase tracking-widest">Warm-Up</span>
+            <span className="text-[12px] font-mono text-muted/50">Light weight, full ROM</span>
           </div>
           <div className="space-y-2">
             {session ? (
@@ -430,7 +434,7 @@ export default function TodayWorkout({ onStartTimer, onOpenProgress }) {
           {/* Divider */}
           <div className="flex items-center gap-2 mt-4 mb-1">
             <div className="flex-1 h-px bg-border" />
-            <span className="text-[10px] font-mono text-muted/50 uppercase tracking-widest">Working Sets</span>
+            <span className="text-[12px] font-mono text-muted/50 uppercase tracking-widest">Working Sets</span>
             <div className="flex-1 h-px bg-border" />
           </div>
         </div>

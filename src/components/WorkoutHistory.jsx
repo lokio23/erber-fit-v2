@@ -113,7 +113,7 @@ function SessionRow({ session, expanded, onToggle, unit }) {
           <p className="text-xs font-mono text-text">
             {displayWeight(volume, unit).toLocaleString()} {unit}
           </p>
-          <p className="text-[10px] font-mono text-muted">{completedSets}/{totalSets} sets</p>
+          <p className="text-[12px] font-mono text-muted">{completedSets}/{totalSets} sets</p>
         </div>
         <ChevronDown
           size={16}
@@ -128,26 +128,26 @@ function SessionRow({ session, expanded, onToggle, unit }) {
               <p className="text-xs font-body font-medium text-text mb-1">
                 {exerciseDisplayName(ex.exerciseId, ex.name)}
                 {ex.swappedFrom && (
-                  <span className="font-mono font-normal text-[10px] text-muted/60"> · in place of {exerciseDisplayName(ex.swappedFrom)}</span>
+                  <span className="font-mono font-normal text-[12px] text-muted/60"> · in place of {exerciseDisplayName(ex.swappedFrom)}</span>
                 )}
               </p>
               <div className="space-y-0.5">
                 {ex.sets.map((set, i) => (
-                  <p key={i} className="text-[11px] font-mono text-muted pl-2">
+                  <p key={i} className="text-[13px] font-mono text-muted pl-2">
                     Set {i + 1}: {set.weight === 0 ? 'BW' : `${displayWeight(set.weight, unit)} ${unit}`} × {set.reps}
                   </p>
                 ))}
                 {ex.sets.length === 0 && (
-                  <p className="text-[11px] font-mono text-muted/50 pl-2">No sets logged</p>
+                  <p className="text-[13px] font-mono text-muted/50 pl-2">No sets logged</p>
                 )}
               </div>
               {ex.notes && (
-                <p className="text-[10px] font-mono text-muted/60 pl-2 mt-1 italic">{ex.notes}</p>
+                <p className="text-[12px] font-mono text-muted/60 pl-2 mt-1 italic">{ex.notes}</p>
               )}
             </div>
           ))}
           <div className="flex items-center justify-between gap-3 pt-2 border-t border-border">
-            <p className="text-[10px] font-mono text-muted/50">
+            <p className="text-[12px] font-mono text-muted/50">
               {minutes !== null ? `Duration: ${formatDuration(minutes)}` : ''}
             </p>
             {completedSets > 0 && (
@@ -206,7 +206,7 @@ function CalendarView({ sessions, month, onMonthChange, onSelectDate }) {
       {/* Day headers */}
       <div className="grid grid-cols-7 mb-2">
         {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => (
-          <div key={i} className="text-center text-[10px] font-mono text-muted uppercase">
+          <div key={i} className="text-center text-[12px] font-mono text-muted uppercase">
             {d}
           </div>
         ))}
@@ -247,11 +247,11 @@ function CalendarView({ sessions, month, onMonthChange, onSelectDate }) {
       <div className="flex items-center gap-4 mt-4 justify-center">
         <div className="flex items-center gap-1.5">
           <span className="w-2 h-2 rounded-full bg-accent" />
-          <span className="text-[10px] font-mono text-muted">Complete</span>
+          <span className="text-[12px] font-mono text-muted">Complete</span>
         </div>
         <div className="flex items-center gap-1.5">
           <span className="w-2 h-2 rounded-full bg-accent-secondary" />
-          <span className="text-[10px] font-mono text-muted">Partial</span>
+          <span className="text-[12px] font-mono text-muted">Partial</span>
         </div>
       </div>
     </div>

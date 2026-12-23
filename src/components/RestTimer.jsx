@@ -112,7 +112,7 @@ export default function RestTimer({ seconds, runId, onDone, onSkip }) {
               {formatTime(timeLeft)}
             </span>
           </div>
-          <span className="text-[10px] font-mono text-muted uppercase">Rest</span>
+          <span className="text-[12px] font-mono text-muted uppercase">Rest</span>
         </button>
       </div>
     )
@@ -121,7 +121,7 @@ export default function RestTimer({ seconds, runId, onDone, onSkip }) {
   // Expanded timer
   return (
     <div ref={wrapRef} className="fixed bottom-[calc(4rem+var(--safe-bottom))] left-0 right-0 z-50 px-4 pb-2">
-      <div className="bg-card border border-transparent rounded-2xl px-5 py-4 shadow-xl shadow-black/60" style={{ background: 'linear-gradient(to bottom, #1c1e1f, #161819)', borderColor: 'rgba(232,255,71,0.18)', boxShadow: '0 0 0 1px rgba(232,255,71,0.06), 0 20px 40px rgba(0,0,0,0.7), 0 0 30px rgba(232,255,71,0.06)' }}>
+      <div className="bg-card border border-transparent rounded-2xl px-5 py-4 shadow-xl shadow-black/60" style={{ background: 'linear-gradient(to bottom, #262a2e, #1d2023)', borderColor: 'rgba(232,255,71,0.18)', boxShadow: '0 0 0 1px rgba(232,255,71,0.06), 0 20px 40px rgba(0,0,0,0.7), 0 0 30px rgba(232,255,71,0.06)' }}>
         {/* Progress bar */}
         <div className="h-0.5 bg-border rounded-full overflow-hidden mb-4">
           <div
@@ -135,7 +135,7 @@ export default function RestTimer({ seconds, runId, onDone, onSkip }) {
           <p className="font-display text-6xl text-accent tracking-wider leading-none" style={{ textShadow: timeLeft <= 10 ? '0 0 25px rgba(232,255,71,0.8), 0 0 50px rgba(255,107,53,0.4)' : timeLeft <= 30 ? '0 0 30px rgba(232,255,71,0.55), 0 0 60px rgba(232,255,71,0.2)' : '0 0 20px rgba(232,255,71,0.3)' }}>
             {formatTime(timeLeft)}
           </p>
-          <p className="text-[11px] font-mono text-muted uppercase tracking-wider mt-2">
+          <p className="text-[13px] font-mono text-muted uppercase tracking-wider mt-2">
             {timeLeft === 0 ? 'Time\u2019s up — next set' : 'Rest'}
           </p>
         </div>

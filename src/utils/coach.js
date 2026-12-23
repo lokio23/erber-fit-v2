@@ -41,7 +41,11 @@ export function beforeWorkout({ rows = [], unit = 'lbs', daysAway = null, deload
   if (rows.length > 0 && rows.every(r => r.rec.status === 'no_data')) {
     return 'First time through this one. Find weights that feel right and log them.'
   }
-  return 'Same weights, one more rep somewhere. That’s the whole job today.'
+  // Only where most lifts really are holding their weight: not on a day of easing back
+  // or of lifts with no record.
+  const holding = rows.filter(r => r.rec.status === 'build').length
+  if (holding * 2 > rows.length) return 'Same weights, one more rep somewhere. That’s the whole job today.'
+  return 'The plan’s below. Take it one lift at a time.'
 }
 
 export function duringWorkout({ done, total }) {

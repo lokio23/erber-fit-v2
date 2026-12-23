@@ -97,7 +97,7 @@ export default function Settings() {
                       {syncStatus === 'syncing' && <RefreshCw size={10} className="text-accent animate-spin" />}
                       {syncStatus === 'error' && <CloudOff size={10} className="text-accent-secondary" />}
                       {syncStatus === 'offline' && <WifiOff size={10} className="text-yellow-400" />}
-                      <p className="text-[10px] font-mono text-muted">
+                      <p className="text-[12px] font-mono text-muted">
                         {syncStatus === 'synced' && 'Synced'}
                         {syncStatus === 'syncing' && 'Syncing...'}
                         {syncStatus === 'error' && 'Sync error'}
@@ -225,13 +225,13 @@ export default function Settings() {
             <>
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-body font-medium text-text">Deload Week</p>
+                  <p className="text-sm font-body font-medium text-text">Easy week</p>
                   <p className="text-xs font-mono text-muted mt-0.5">
                     {settings.deloadReminderEnabled
                       ? progressStalled
                         ? 'Suggested — your best sets have stopped improving'
                         : 'Suggested when progress stalls, not on a timer'
-                      : 'Halve sets for a recovery week'
+                      : 'Same weights, half the sets'
                     }
                   </p>
                 </div>
@@ -244,7 +244,7 @@ export default function Settings() {
                 onClick={() => setShowDeloadConfirm(true)}
                 className="mt-3 w-full py-2.5 rounded-lg bg-accent-secondary/10 border border-accent-secondary/20 text-xs font-mono text-accent-secondary hover:bg-accent-secondary/20 transition-colors"
               >
-                Start Deload Week
+                Start easy week
               </button>
             </>
           )}
@@ -280,7 +280,7 @@ export default function Settings() {
 
         {/* Data Management */}
         <div className="pt-4">
-          <p className="text-[10px] font-mono text-muted uppercase tracking-wider px-1 mb-2">Data</p>
+          <p className="text-[12px] font-mono text-muted uppercase tracking-wider px-1 mb-2">Data</p>
           <div className="space-y-2">
             <button
               onClick={handleExport}
@@ -319,7 +319,7 @@ export default function Settings() {
         {/* Branding */}
         <div className="pt-8 pb-4 text-center">
           <p className="font-display text-lg tracking-wider text-accent/40">ERBER FIT</p>
-          <p className="text-[10px] font-mono text-muted/40 mt-1">v1.0.0</p>
+          <p className="text-[12px] font-mono text-muted/40 mt-1">v1.0.0</p>
         </div>
       </div>
 
@@ -335,7 +335,7 @@ export default function Settings() {
 
       {showDeloadConfirm && (
         <ConfirmDialog
-          title="Start Deload Week"
+          title="Start easy week"
           message="All exercises will show half the normal sets for 7 days. This helps your muscles recover and come back stronger."
           confirmLabel="Start Deload"
           onConfirm={() => {

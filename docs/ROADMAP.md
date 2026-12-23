@@ -380,6 +380,25 @@ more sets than they could use. Revision 15 in [`PROGRAM-AUDIT.md`](PROGRAM-AUDIT
       The duration in the summary and History is measured to the last logged set instead, and
       is the one to trust afterwards.
 
+## Stage 1.16 — Friendly Coach, on trial (December 2026)
+
+A friendlier version of the app, live to be tried on a phone. Branch `feature/friendly-coach`;
+the app as it was before is the tag `before-friendly-coach`.
+
+- [x] **A coach's line on Today**, from the log (`utils/coach.js`), and friendlier banners
+      and dialogs.
+- [x] **The summary opens with the best of the workout**, above the figures.
+- [x] **Records and unlocked weights get a moment** on the card.
+- [x] **The round so far and the week streak on Today** (`roundSoFar` in `utils/rotation.js`).
+      It counts what was done and never what was missed.
+- [x] **Warmer look**: larger text, brighter greys, softer corners, and a color each for push,
+      pull and legs (`data/workoutTone.js`).
+- [ ] Keep it or drop it.
+
+**To drop all of it:** revert the merge commit (`git revert -m 1 <merge>`) and push to main.
+Nothing here changes what is stored, so workouts logged in the meantime are kept and nothing
+needs migrating back. Do not reset main to the tag: that would lose any later work.
+
 ---
 
 ## Stage 2 — Exercise variety

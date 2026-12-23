@@ -1,7 +1,7 @@
 // A small line with no axes: the shape of a run of numbers, nothing else. Drawn in a
 // fixed box and scaled as a whole, so the line weight never stretches.
 export const ACCENT = '#e8ff47'
-export const WARN = '#ff6b35'
+export const WARN = '#ff8652'
 export const DOWN = '#f87171'
 
 export function linePoints(values, width, height, pad = 2, domain) {

@@ -24,7 +24,7 @@ export default function RoundTracker() {
           />
         ))}
       </div>
-      <div className="flex justify-between gap-3 mt-1.5 text-[11px] font-mono text-muted">
+      <div className="flex justify-between gap-3 mt-1.5 text-[13px] font-mono text-muted">
         <span>{complete ? 'Full round done. Nice.' : `${done.size} of ${keys.length} this round`}</span>
         {streak > 0 && <span className="text-accent">{streak} week{streak === 1 ? '' : 's'} running at 3+</span>}
       </div>

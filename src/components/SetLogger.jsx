@@ -47,12 +47,12 @@ export default function SetLogger({
           {completedSet.weight === 0 ? 'BW' : `${completedSet.weight} ${unit}`} × {completedSet.reps}{repsLabel === 'sec' ? ' sec' : ''}
         </span>
         {completedSet.rpe && (
-          <span className="text-[10px] font-mono text-accent-secondary/80 bg-accent-secondary/10 px-1.5 py-0.5 rounded">
+          <span className="text-[12px] font-mono text-accent-secondary/80 bg-accent-secondary/10 px-1.5 py-0.5 rounded">
             RPE {completedSet.rpe}
           </span>
         )}
         {isPR && (
-          <span className="text-[10px] font-mono font-bold text-bg bg-accent px-1.5 py-0.5 rounded uppercase tracking-wider">
+          <span className="text-[12px] font-mono font-bold text-bg bg-accent px-1.5 py-0.5 rounded uppercase tracking-wider">
             PR!
           </span>
         )}
@@ -74,10 +74,10 @@ export default function SetLogger({
 
   return (
     <div className="space-y-1.5">
-      <div className="flex items-center gap-2 py-2 px-3 rounded-lg bg-card border border-border">
-        <span className="text-xs font-mono text-muted w-5 shrink-0">{setNumber}</span>
+      <div className="flex items-center gap-1.5 py-2 px-2 rounded-lg bg-card border border-border">
+        <span className="text-xs font-mono text-muted w-3 text-center shrink-0">{setNumber}</span>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1">
           <button
             onClick={() => adjustReps(-1)}
             className="w-9 h-9 rounded-md bg-bg border border-border text-muted hover:text-text active:opacity-70 flex items-center justify-center shrink-0"
@@ -104,12 +104,12 @@ export default function SetLogger({
           </button>
         </div>
 
-        <span className="text-[10px] font-mono text-muted/50 shrink-0">{repsLabel}</span>
+        <span className="text-[12px] font-mono text-muted/50 shrink-0">{repsLabel}</span>
 
         {!showRpe && (
           <button
             onClick={() => setShowRpe(true)}
-            className="text-[9px] font-mono text-muted/40 hover:text-muted uppercase tracking-wider px-1 shrink-0"
+            className="text-[11px] font-mono text-muted/70 hover:text-muted py-2 shrink-0"
           >
             RPE
           </button>
@@ -118,7 +118,7 @@ export default function SetLogger({
         <button
           onClick={() => onLog(repCount, rpe)}
           disabled={!canLog}
-          className="ml-auto flex items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-md bg-accent/10 text-accent text-xs font-mono uppercase tracking-wider disabled:opacity-20 disabled:cursor-not-allowed hover:bg-accent/20 active:opacity-70 transition-colors shrink-0"
+          className="ml-auto flex items-center justify-center gap-1 min-h-[44px] px-3 rounded-md bg-accent/15 text-accent text-sm font-body font-semibold disabled:opacity-20 disabled:cursor-not-allowed hover:bg-accent/20 active:opacity-70 transition-colors shrink-0"
           aria-label="Log set"
         >
           <Check size={15} />
@@ -128,12 +128,12 @@ export default function SetLogger({
 
       {showRpe && (
         <div className="flex items-center gap-1.5 pl-8">
-          <span className="text-[9px] font-mono text-muted/50 uppercase tracking-wider mr-1">RPE</span>
+          <span className="text-[11px] font-mono text-muted/50 uppercase tracking-wider mr-1">RPE</span>
           {RPE_OPTIONS.map(val => (
             <button
               key={val}
               onClick={() => setRpe(rpe === val ? null : val)}
-              className={`w-7 h-7 rounded-full text-[11px] font-mono transition-colors active:opacity-70 ${
+              className={`w-7 h-7 rounded-full text-[13px] font-mono transition-colors active:opacity-70 ${
                 rpe === val
                   ? 'bg-accent-secondary/20 text-accent-secondary border border-accent-secondary/40'
                   : 'bg-bg border border-border text-muted hover:text-text'

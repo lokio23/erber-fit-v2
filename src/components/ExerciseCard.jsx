@@ -172,9 +172,12 @@ export default function ExerciseCard({ exercise, sessionExercise, sessionId, onS
     )
   }
 
-  const isPRSet = (set) => {
+  // A record beats everything before it, today's earlier sets included. Marking every set
+  // above the old record put the badge on all four.
+  const isPRSet = (set, index) => {
     if (!currentPR) return false
-    return calcEstimated1RM(set.weight, set.reps) > calcEstimated1RM(currentPR.weight, currentPR.reps)
+    const score = (s) => calcEstimated1RM(s.weight, s.reps)
+    return [currentPR, ...completedSets.slice(0, index)].every(s => score(set) > score(s))
   }
 
   // Rep goals follow the weight in the field, not only the recommended one.
@@ -286,7 +289,7 @@ export default function ExerciseCard({ exercise, sessionExercise, sessionId, onS
             </h3>
             {/* A substitute says what it is standing in for, so the card is never a mystery later */}
             {sessionExercise?.swappedFrom && (
-              <p className="text-[10px] font-mono text-accent/70 mt-0.5">
+              <p className="text-[12px] font-mono text-accent/70 mt-0.5">
                 Today only · in place of {exerciseDisplayName(sessionExercise.swappedFrom)}
               </p>
             )}
@@ -306,7 +309,7 @@ export default function ExerciseCard({ exercise, sessionExercise, sessionId, onS
               </button>
             )}
             {!readOnly && !isWarmup && (
-              <div className="text-[10px] font-mono text-accent/60 bg-accent/5 px-2 py-0.5 rounded-full">
+              <div className="text-[12px] font-mono text-accent/60 bg-accent/5 px-2 py-0.5 rounded-full">
                 {completedSets.length}/{targetSets}
               </div>
             )}
@@ -317,12 +320,12 @@ export default function ExerciseCard({ exercise, sessionExercise, sessionId, onS
         {!isWarmup && (
           <div className="flex flex-wrap gap-1.5 mt-2.5">
             {effort && (
-              <span className="text-[10px] font-mono text-muted/70 bg-bg px-2 py-0.5 rounded">
+              <span className="text-[12px] font-mono text-muted/70 bg-bg px-2 py-0.5 rounded">
                 {effort.label}
               </span>
             )}
             {exercise.isCompound && exercise.restSeconds >= 180 && (
-              <span className="text-[10px] font-mono text-accent-secondary/70 bg-accent-secondary/5 px-2 py-0.5 rounded">
+              <span className="text-[12px] font-mono text-accent-secondary/70 bg-accent-secondary/5 px-2 py-0.5 rounded">
                 Full rest — do not skip
               </span>
             )}
@@ -334,20 +337,20 @@ export default function ExerciseCard({ exercise, sessionExercise, sessionId, onS
           <div className={`mt-2.5 px-2.5 py-1.5 rounded-md border ${TONE_CLASSES[offPlan ? 'muted' : advice.tone].box}`}>
             {offPlan ? (
               <>
-                <p className="text-[11px] font-mono leading-snug font-bold text-muted">
+                <p className="text-[13px] font-mono leading-snug font-bold text-muted">
                   At {Number(weight) === 0 ? 'bodyweight' : `${fmtWeight(Number(weight))} ${settings.unit}`}: aim for {goals[0]} reps a set
                 </p>
-                <p className="text-[10px] font-mono text-muted/70 leading-snug mt-0.5">
+                <p className="text-[12px] font-mono text-muted/70 leading-snug mt-0.5">
                   Suggested today: {rec.weight === 0 ? 'bodyweight' : `${fmtWeight(rec.weight)} ${settings.unit}`}
                 </p>
               </>
             ) : (
               <>
-                <p className={`text-[11px] font-mono leading-snug font-bold ${TONE_CLASSES[advice.tone].text}`}>
+                <p className={`text-[13px] font-mono leading-snug font-bold ${TONE_CLASSES[advice.tone].text}`}>
                   {advice.headline}
                 </p>
                 {advice.detail && (
-                  <p className="text-[10px] font-mono text-muted/70 leading-snug mt-0.5">
+                  <p className="text-[12px] font-mono text-muted/70 leading-snug mt-0.5">
                     {advice.detail}
                   </p>
                 )}
@@ -382,9 +385,9 @@ export default function ExerciseCard({ exercise, sessionExercise, sessionId, onS
       {/* Working sets: one weight for the exercise, then a row per set */}
       {!readOnly && !isWarmup && (
         <>
-          <div className="px-4 pb-3">
-            <div className="flex items-center gap-2 px-3 py-2.5 rounded-lg bg-bg border border-border">
-              <span className="text-[9px] font-mono text-muted/50 uppercase tracking-wider shrink-0">Weight</span>
+          <div className="px-3 pb-3">
+            <div className="flex items-center gap-1.5 px-2 py-2.5 rounded-lg bg-bg border border-border">
+              <span className="text-[11px] font-mono text-muted/80 shrink-0">Weight</span>
               <button
                 onClick={() => adjustWeight(-step)}
                 className="w-9 h-9 rounded-md bg-card border border-border text-muted hover:text-text active:opacity-70 flex items-center justify-center shrink-0"
@@ -408,12 +411,12 @@ export default function ExerciseCard({ exercise, sessionExercise, sessionId, onS
               >
                 <Plus size={13} />
               </button>
-              <span className="text-[10px] font-mono text-muted/60 shrink-0">
+              <span className="text-[12px] font-mono text-muted/60 shrink-0">
                 {Number(weight) === 0 && weight !== '' ? 'BW' : settings.unit}
               </span>
               <button
                 onClick={() => { weightEdited.current = true; setWeight('0') }}
-                className="ml-auto text-[9px] font-mono text-muted/40 hover:text-muted uppercase tracking-wider shrink-0"
+                className="ml-auto text-[12px] font-mono text-muted/70 hover:text-muted py-2 shrink-0"
               >
                 Bodyweight
               </button>
@@ -421,24 +424,24 @@ export default function ExerciseCard({ exercise, sessionExercise, sessionId, onS
 
             <div className="flex items-start justify-between gap-3 mt-1.5 pl-1">
               <div className="space-y-0.5">
-                <p className="text-[10px] font-mono text-muted/40 leading-snug">
+                <p className="text-[12px] font-mono text-muted/40 leading-snug">
                   {loadNote}
                 </p>
                 {/* How to do it, as against how to log it: a shade brighter. */}
                 {cues.map(cue => (
-                  <p key={cue} className="text-[10px] font-mono text-muted/70 leading-snug">
+                  <p key={cue} className="text-[12px] font-mono text-muted/70 leading-snug">
                     {cue}
                   </p>
                 ))}
               </div>
               <div className="flex items-center gap-1 shrink-0" role="group" aria-label="Weight step">
-                <span className="text-[9px] font-mono text-muted/40 uppercase tracking-wider mr-0.5">Step</span>
+                <span className="text-[11px] font-mono text-muted/40 uppercase tracking-wider mr-0.5">Step</span>
                 {STEP_OPTIONS.map(option => (
                   <button
                     key={option}
                     onClick={() => setStep(option)}
                     aria-pressed={step === option}
-                    className={`min-w-[28px] h-6 px-1.5 rounded text-[10px] font-mono transition-colors active:opacity-70 ${
+                    className={`min-w-[28px] h-6 px-1.5 rounded text-[12px] font-mono transition-colors active:opacity-70 ${
                       step === option
                         ? 'bg-accent/10 text-accent border border-accent/30'
                         : 'bg-bg text-muted/60 border border-border hover:text-text'
@@ -451,14 +454,14 @@ export default function ExerciseCard({ exercise, sessionExercise, sessionId, onS
             </div>
 
             {lastSets.length > 0 && (
-              <p className="text-[10px] font-mono text-muted/50 mt-1 pl-1">
+              <p className="text-[12px] font-mono text-muted/50 mt-1 pl-1">
                 Last: {lastSets[0].weight === 0 ? 'BW' : `${fmtWeight(lastSets[0].weight)} ${settings.unit}`}
                 {' · '}{lastSets.map(s => s.reps).join(', ')} reps
               </p>
             )}
           </div>
 
-          <div className="px-4 pb-3 space-y-1.5">
+          <div className="px-3 pb-3 space-y-1.5">
             {Array.from({ length: Math.max(targetSets, completedSets.length + (allSetsComplete && !extraSet ? 0 : 1)) }, (_, i) => {
               const completed = completedSets[i]
               const isExtraRow = allSetsComplete && extraSet && i === completedSets.length
@@ -471,7 +474,7 @@ export default function ExerciseCard({ exercise, sessionExercise, sessionId, onS
                   targetRepsMax={exercise.repsMax}
                   prefillReps={prefillRepsFor(i)}
                   completedSet={completed}
-                  isPR={completed ? isPRSet(completed) : false}
+                  isPR={completed ? isPRSet(completed, i) : false}
                   onLog={(reps, rpe) => handleLogSet(reps, rpe)}
                   onRemove={() => handleRemoveSet(i)}
                   disabled={!weightSet}
@@ -481,7 +484,7 @@ export default function ExerciseCard({ exercise, sessionExercise, sessionId, onS
               )
             })}
             {!weightSet && (
-              <p className="text-[10px] font-mono text-muted/50 pl-1 pt-0.5">Set a weight to start logging</p>
+              <p className="text-[12px] font-mono text-muted/50 pl-1 pt-0.5">Set a weight to start logging</p>
             )}
 
             {unlocked != null && (
@@ -494,7 +497,7 @@ export default function ExerciseCard({ exercise, sessionExercise, sessionId, onS
             {allSetsComplete && sessionId && !extraSet && (
               <button
                 onClick={() => setExtraSet(true)}
-                className="w-full flex items-center justify-center gap-1.5 min-h-[40px] rounded-lg border border-dashed border-border text-[11px] font-mono text-muted hover:text-text active:opacity-70 transition-colors"
+                className="w-full flex items-center justify-center gap-1.5 min-h-[40px] rounded-lg border border-dashed border-border text-[13px] font-mono text-muted hover:text-text active:opacity-70 transition-colors"
               >
                 <Plus size={12} /> Add a set
               </button>
@@ -503,7 +506,7 @@ export default function ExerciseCard({ exercise, sessionExercise, sessionId, onS
             {/* One optional tap once the exercise is done. It sharpens next time's goal. */}
             {allSetsComplete && sessionId && effort && (
               <div className="flex items-center gap-1.5 pt-1.5 pl-1">
-                <span className="text-[10px] font-mono text-muted/60 mr-1">Reps left on that last set?</span>
+                <span className="text-[12px] font-mono text-muted/60 mr-1">Reps left on that last set?</span>
                 {EFFORT_OPTIONS.map(option => {
                   const selected = sessionExercise?.effort === option.value
                   return (
@@ -511,7 +514,7 @@ export default function ExerciseCard({ exercise, sessionExercise, sessionId, onS
                       key={option.value}
                       onClick={() => setExerciseEffort(sessionId, exercise.id, selected ? null : option.value)}
                       aria-pressed={selected}
-                      className={`min-w-[40px] h-8 px-2 rounded-md text-[11px] font-mono transition-colors active:opacity-70 ${
+                      className={`min-w-[40px] h-8 px-2 rounded-md text-[13px] font-mono transition-colors active:opacity-70 ${
                         selected
                           ? 'bg-accent/15 text-accent border border-accent/40'
                           : 'bg-bg text-muted border border-border hover:text-text'

@@ -24,18 +24,18 @@ function OptionRow({ option, selected, onSelect, unit }) {
         <p className="text-sm font-body font-medium text-text">
           {option.name}
           {option.remembered && (
-            <span className="ml-2 text-[9px] font-mono text-accent/80 uppercase tracking-wider align-middle">last time</span>
+            <span className="ml-2 text-[11px] font-mono text-accent/80 uppercase tracking-wider align-middle">last time</span>
           )}
         </p>
         {option.neverTried ? (
-          <span className="text-[10px] font-mono text-muted/50 shrink-0">never done</span>
+          <span className="text-[12px] font-mono text-muted/50 shrink-0">never done</span>
         ) : (
-          <span className="text-[10px] font-mono text-accent/80 shrink-0">
+          <span className="text-[12px] font-mono text-accent/80 shrink-0">
             last: {last.weight === 0 ? 'BW' : `${displayWeight(last.weight, unit)} ${unit}`} × {option.lastSets.map(s => s.reps).join(', ')}
           </span>
         )}
       </div>
-      <p className="text-[10px] font-mono text-muted/60 mt-0.5">
+      <p className="text-[12px] font-mono text-muted/60 mt-0.5">
         {option.equipment} · {DEMAND_LABEL[option.technicalDemand]}
         {option.note ? ` · ${option.note}` : ''}
       </p>
@@ -123,9 +123,9 @@ export default function SwapSheet({ exercise, sessionExercise, sessionId, onClos
       >
         <div className="flex items-start justify-between mb-3">
           <div>
-            <p className="text-[10px] font-mono text-muted uppercase tracking-widest">Swap Exercise</p>
+            <p className="text-[12px] font-mono text-muted uppercase tracking-widest">Swap Exercise</p>
             <h3 className="font-display text-2xl tracking-wider text-text mt-0.5">{exercise.name}</h3>
-            <p className="text-[10px] font-mono text-muted/60 mt-0.5">
+            <p className="text-[12px] font-mono text-muted/60 mt-0.5">
               {exercise.sets}×{formatRepRange(slotMin, slotMax)} planned
               {alreadySwapped ? ` · in place of ${exerciseDisplayName(slotId)}` : ''}
             </p>
@@ -136,7 +136,7 @@ export default function SwapSheet({ exercise, sessionExercise, sessionId, onClos
         </div>
 
         {isMainLift && !alreadySwapped && (
-          <p className="text-[11px] font-mono text-muted leading-relaxed px-3 py-2.5 mb-3 rounded-lg bg-bg border border-border">
+          <p className="text-[13px] font-mono text-muted leading-relaxed px-3 py-2.5 mb-3 rounded-lg bg-bg border border-border">
             One of your main lifts. Swapping it for today leaves its progression exactly where it is —
             it picks up from the same weight next time.
           </p>
@@ -153,7 +153,7 @@ export default function SwapSheet({ exercise, sessionExercise, sessionId, onClos
 
         {/* Why — optional, one tap, and it changes the list */}
         <div className="mb-3">
-          <p className="text-[10px] font-mono text-muted/70 uppercase tracking-widest mb-1.5">Why? (optional)</p>
+          <p className="text-[12px] font-mono text-muted/70 uppercase tracking-widest mb-1.5">Why? (optional)</p>
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Reason for swapping">
             {SWAP_REASONS.map(r => {
               const on = reason === r.id
@@ -162,7 +162,7 @@ export default function SwapSheet({ exercise, sessionExercise, sessionId, onClos
                   key={r.id}
                   onClick={() => { setReason(on ? null : r.id); setModeId(null) }}
                   aria-pressed={on}
-                  className={`px-2.5 h-8 rounded-full text-[11px] font-mono transition-colors active:opacity-70 ${
+                  className={`px-2.5 h-8 rounded-full text-[13px] font-mono transition-colors active:opacity-70 ${
                     on ? 'bg-accent/15 text-accent border border-accent/40' : 'bg-bg text-muted border border-border hover:text-text'
                   }`}
                 >
@@ -172,7 +172,7 @@ export default function SwapSheet({ exercise, sessionExercise, sessionId, onClos
             })}
           </div>
           {options?.hiddenByReason > 0 && (
-            <p className="text-[10px] font-mono text-muted/50 mt-1.5">
+            <p className="text-[12px] font-mono text-muted/50 mt-1.5">
               {options.hiddenByReason} option{options.hiddenByReason === 1 ? '' : 's'} hidden
               {reason === 'joint' ? ' — barbell lifts' : ' — same equipment'}
             </p>
@@ -180,7 +180,7 @@ export default function SwapSheet({ exercise, sessionExercise, sessionId, onClos
         </div>
 
         {!options || allOptions.length === 0 ? (
-          <p className="text-[11px] font-mono text-muted px-1 py-4">
+          <p className="text-[13px] font-mono text-muted px-1 py-4">
             {options?.hiddenByReason > 0
               ? 'Nothing left with that reason selected. Tap it again to see every option.'
               : 'No vetted substitutes for this exercise yet.'}
@@ -189,7 +189,7 @@ export default function SwapSheet({ exercise, sessionExercise, sessionId, onClos
           <>
             {options.equivalent.length > 0 && (
               <div className="mb-3">
-                <p className="text-[10px] font-mono text-accent/80 uppercase tracking-widest mb-1.5">
+                <p className="text-[12px] font-mono text-accent/80 uppercase tracking-widest mb-1.5">
                   Equivalent — same job, same emphasis
                 </p>
                 <div className="space-y-1.5">
@@ -203,7 +203,7 @@ export default function SwapSheet({ exercise, sessionExercise, sessionId, onClos
 
             {options.shiftsEmphasis.length > 0 && (
               <div className="mb-3">
-                <p className="text-[10px] font-mono text-accent-secondary/80 uppercase tracking-widest mb-1.5">
+                <p className="text-[12px] font-mono text-accent-secondary/80 uppercase tracking-widest mb-1.5">
                   Shifts emphasis — read before picking
                 </p>
                 <div className="space-y-1.5">
@@ -216,7 +216,7 @@ export default function SwapSheet({ exercise, sessionExercise, sessionId, onClos
             )}
 
             {options.why && (
-              <p className="text-[10px] font-mono text-muted/60 leading-relaxed px-1 mb-3">
+              <p className="text-[12px] font-mono text-muted/60 leading-relaxed px-1 mb-3">
                 Why these: {options.why}
               </p>
             )}
@@ -237,8 +237,8 @@ export default function SwapSheet({ exercise, sessionExercise, sessionId, onClos
                             on ? 'bg-accent/10 border-accent/40' : 'bg-card border-border'
                           }`}
                         >
-                          <p className={`text-[11px] font-mono font-bold ${on ? 'text-accent' : 'text-muted'}`}>{m.label}</p>
-                          <p className="text-[10px] font-mono text-muted/70 mt-0.5">
+                          <p className={`text-[13px] font-mono font-bold ${on ? 'text-accent' : 'text-muted'}`}>{m.label}</p>
+                          <p className="text-[12px] font-mono text-muted/70 mt-0.5">
                             {exercise.sets}×{formatRepRange(m.repsMin, m.repsMax)}
                           </p>
                         </button>
@@ -247,15 +247,15 @@ export default function SwapSheet({ exercise, sessionExercise, sessionId, onClos
                   </div>
                 )}
                 {modes.length === 1 && (
-                  <p className="text-[10px] font-mono text-muted/70 mb-1.5">
+                  <p className="text-[12px] font-mono text-muted/70 mb-1.5">
                     {exercise.sets}×{formatRepRange(mode.repsMin, mode.repsMax)} — same reps as its usual plan
                   </p>
                 )}
                 {preview && (
                   <>
-                    <p className="text-[11px] font-mono font-bold text-text leading-snug">{preview.headline}</p>
+                    <p className="text-[13px] font-mono font-bold text-text leading-snug">{preview.headline}</p>
                     {preview.detail && (
-                      <p className="text-[10px] font-mono text-muted/70 leading-snug mt-0.5">{preview.detail}</p>
+                      <p className="text-[12px] font-mono text-muted/70 leading-snug mt-0.5">{preview.detail}</p>
                     )}
                   </>
                 )}
