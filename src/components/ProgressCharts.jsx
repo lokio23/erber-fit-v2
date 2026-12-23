@@ -94,7 +94,7 @@ export default function ProgressCharts() {
               key={key}
               onClick={() => setPeriod(key)}
               aria-pressed={period === key}
-              className={`px-3 py-1.5 rounded-full text-[11px] font-mono border transition-colors active:opacity-70 ${period === key ? 'bg-accent/10 border-accent/35 text-accent' : 'border-border text-muted'}`}
+              className={`px-3 py-1.5 rounded-full text-[13px] font-mono border transition-colors active:opacity-70 ${period === key ? 'bg-accent/10 border-accent/35 text-accent' : 'border-border text-muted'}`}
             >
               {label}
             </button>
@@ -143,9 +143,9 @@ function Fold({ title, summary, open, onToggle, children }) {
         aria-expanded={!!open}
         className="w-full flex items-center justify-between gap-3 bg-card border border-border rounded-xl px-4 py-3.5 text-left active:opacity-70"
       >
-        <span className="text-[10px] font-mono text-muted uppercase tracking-wider shrink-0">{title}</span>
+        <span className="text-[12px] font-mono text-muted uppercase tracking-wider shrink-0">{title}</span>
         <span className="flex items-center gap-2 min-w-0">
-          <span className="text-[11px] font-mono text-text/80 truncate">{summary}</span>
+          <span className="text-[13px] font-mono text-text/80 truncate">{summary}</span>
           <ChevronDown size={14} className={`text-muted shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
         </span>
       </button>
@@ -159,9 +159,9 @@ function StrengthHero({ progress }) {
   if (summary.change == null) {
     return (
       <div className="bg-card border border-border rounded-xl px-4 py-5">
-        <p className="text-[10px] font-mono text-muted uppercase tracking-wider">Strength · all lifts</p>
+        <p className="text-[12px] font-mono text-muted uppercase tracking-wider">Strength · all lifts</p>
         <p className="font-display text-3xl tracking-wide text-muted leading-none mt-2">NOT ENOUGH YET</p>
-        <p className="text-[11px] font-mono text-muted leading-snug mt-2">
+        <p className="text-[13px] font-mono text-muted leading-snug mt-2">
           A lift needs two sessions since {shortDate(start)} before it can be compared with itself. Try a longer period.
         </p>
       </div>
@@ -180,10 +180,10 @@ function StrengthHero({ progress }) {
 
   return (
     <div className={`bg-card border rounded-xl px-4 pt-3.5 pb-3 ${summary.change > 0.025 ? 'border-accent/30' : 'border-border'}`}>
-      <p className="text-[10px] font-mono text-muted uppercase tracking-wider">Strength · all lifts</p>
+      <p className="text-[12px] font-mono text-muted uppercase tracking-wider">Strength · all lifts</p>
       <div className="flex items-end justify-between gap-3 mt-1">
         <p className={`font-display text-7xl tracking-wide leading-[0.85] ${tone.text}`}>{pct(summary.change)}</p>
-        <p className="text-[11px] font-mono text-muted text-right leading-relaxed pb-0.5">
+        <p className="text-[13px] font-mono text-muted text-right leading-relaxed pb-0.5">
           <span className="text-accent">{summary.up} up</span>
           {' · '}
           <span className={summary.flat ? 'text-accent-secondary' : ''}>{summary.flat} flat</span>
@@ -193,17 +193,17 @@ function StrengthHero({ progress }) {
       </div>
       {pts.length > 1 && (
         <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto mt-2" role="img" aria-label={`Average strength change by week, ending at ${pct(summary.change)}`}>
-          <line x1="8" x2={W - 8} y1={zeroY} y2={zeroY} stroke="#2a2d30" strokeWidth="1" strokeDasharray="3 4" />
+          <line x1="8" x2={W - 8} y1={zeroY} y2={zeroY} stroke="#3d4247" strokeWidth="1" strokeDasharray="3 4" />
           <polygon points={`${pts[0][0]},${zeroY} ${line} ${last[0]},${zeroY}`} fill={tone.color} opacity="0.09" />
           <polyline points={line} fill="none" stroke={tone.color} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
           <circle cx={last[0]} cy={last[1]} r="4.5" fill={tone.color} />
         </svg>
       )}
-      <div className="flex justify-between text-[10px] font-mono text-muted mt-1">
+      <div className="flex justify-between text-[12px] font-mono text-muted mt-1">
         <span>{shortDate(start)}</span>
         <span>Today</span>
       </div>
-      <p className="text-[10px] font-mono text-muted/60 leading-snug mt-2">
+      <p className="text-[12px] font-mono text-muted/60 leading-snug mt-2">
         The average of {summary.compared} lifts, each against its own first session in this period. Weight and reps both count.
       </p>
     </div>
@@ -218,12 +218,12 @@ function GroupSplit({ groups }) {
         const tone = toneOfChange(g.change)
         return (
           <div key={name} className="bg-card border border-border rounded-xl px-3 py-2.5 min-w-0">
-            <p className="text-[10px] font-mono text-muted uppercase tracking-wider">{name}</p>
+            <p className="text-[12px] font-mono text-muted uppercase tracking-wider">{name}</p>
             <p className={`font-display text-3xl tracking-wide leading-none mt-1.5 ${tone.text}`}>{g.change == null ? '—' : pct(g.change)}</p>
             <div className="mt-1.5 h-6">
               <Sparkline values={g.index.map(w => w.value)} width={84} height={24} color={tone.color} strokeWidth={2} className="w-full h-full" label={`${name} strength by week`} />
             </div>
-            <p className="text-[9px] font-mono text-muted/60 mt-1">{g.compared} lift{g.compared === 1 ? '' : 's'}</p>
+            <p className="text-[11px] font-mono text-muted/60 mt-1">{g.compared} lift{g.compared === 1 ? '' : 's'}</p>
           </div>
         )
       })}
@@ -244,8 +244,8 @@ function TrainingGrid({ sessions, today, start }) {
   return (
     <div className="bg-card border border-border rounded-xl px-4 py-3.5">
       <div className="flex items-baseline justify-between gap-3">
-        <p className="text-[10px] font-mono text-muted uppercase tracking-wider">Training days</p>
-        <p className="text-[10px] font-mono text-accent">
+        <p className="text-[12px] font-mono text-muted uppercase tracking-wider">Training days</p>
+        <p className="text-[12px] font-mono text-accent">
           {streak > 0 ? `${streak} week${streak === 1 ? '' : 's'} running at 3+` : `${total} since ${shortDate(start)}`}
         </p>
       </div>
@@ -259,11 +259,11 @@ function TrainingGrid({ sessions, today, start }) {
           <div
             key={d.date}
             className="aspect-square rounded-[2px]"
-            style={{ background: d.trained ? ACCENT : '#222527', opacity: d.future ? 0.35 : d.trained && d.date < start ? 0.4 : 1 }}
+            style={{ background: d.trained ? ACCENT : '#30353a', opacity: d.future ? 0.35 : d.trained && d.date < start ? 0.4 : 1 }}
           />
         )))}
       </div>
-      <div className="flex justify-between text-[10px] font-mono text-muted mt-1.5">
+      <div className="flex justify-between text-[12px] font-mono text-muted mt-1.5">
         {marks.map(w => <span key={w.week}>{month(w.week)}</span>)}
       </div>
     </div>
@@ -284,14 +284,14 @@ function LiftRanking({ lifts, unit, view, setView, onSelect }) {
   const collapsible = !query && rows.length > COLLAPSED_ROWS + 2
   const visible = collapsible && !expanded ? rows.slice(0, COLLAPSED_ROWS) : rows
 
-  const pill = (active) => `px-2.5 py-1 rounded-full text-[10px] font-mono border transition-colors active:opacity-70 ${active ? 'bg-accent/10 border-accent/35 text-accent' : 'border-border text-muted'}`
+  const pill = (active) => `px-2.5 py-1 rounded-full text-[12px] font-mono border transition-colors active:opacity-70 ${active ? 'bg-accent/10 border-accent/35 text-accent' : 'border-border text-muted'}`
   const w = (n) => (n === 0 ? 'BW' : `${fmt(displayWeight(n, unit))} ${unit}`)
 
   return (
     <div className="bg-card border border-border rounded-xl px-4 py-3.5">
       <div className="flex items-baseline justify-between gap-3">
-        <p className="text-[10px] font-mono text-muted uppercase tracking-wider">Every lift{sort === 'gain' ? ', ranked' : ''}</p>
-        <p className="text-[10px] font-mono text-muted">{rows.length} lift{rows.length === 1 ? '' : 's'}</p>
+        <p className="text-[12px] font-mono text-muted uppercase tracking-wider">Every lift{sort === 'gain' ? ', ranked' : ''}</p>
+        <p className="text-[12px] font-mono text-muted">{rows.length} lift{rows.length === 1 ? '' : 's'}</p>
       </div>
 
       <div className="relative mt-3">
@@ -340,10 +340,10 @@ function LiftRanking({ lifts, unit, view, setView, onSelect }) {
               onClick={() => onSelect(lift.id)}
               className={`w-full flex items-center gap-2.5 py-2.5 text-left active:opacity-70 ${i > 0 ? 'border-t border-border/60' : ''}`}
             >
-              {sort === 'gain' && <span className="text-[10px] font-mono text-muted/60 w-4 text-right shrink-0">{lift.change != null ? i + 1 : ''}</span>}
+              {sort === 'gain' && <span className="text-[12px] font-mono text-muted/60 w-4 text-right shrink-0">{lift.change != null ? i + 1 : ''}</span>}
               <span className="flex-1 min-w-0">
                 <span className={`block text-[13px] font-body truncate ${lift.inProgram ? 'text-text' : 'text-text/60'}`}>{lift.name}</span>
-                <span className="block text-[10px] font-mono text-muted mt-0.5 truncate">{sub}</span>
+                <span className="block text-[12px] font-mono text-muted mt-0.5 truncate">{sub}</span>
               </span>
               <Sparkline values={lift.points.map(p => p.score)} color={tone.color} className="shrink-0" label={`${lift.name} trend`} />
               <span className={`text-xs font-mono font-medium w-11 text-right shrink-0 ${tone.text}`}>{figure}</span>
@@ -356,7 +356,7 @@ function LiftRanking({ lifts, unit, view, setView, onSelect }) {
       {collapsible && (
         <button
           onClick={() => set({ expanded: !expanded })}
-          className="w-full mt-1 py-2.5 rounded-lg border border-border text-[11px] font-mono text-muted active:opacity-70"
+          className="w-full mt-1 py-2.5 rounded-lg border border-border text-[13px] font-mono text-muted active:opacity-70"
         >
           {expanded ? 'Show fewer' : `Show all ${rows.length}`}
         </button>
@@ -366,7 +366,7 @@ function LiftRanking({ lifts, unit, view, setView, onSelect }) {
         <button
           onClick={() => set({ includeRetired: !includeRetired })}
           aria-pressed={includeRetired}
-          className="w-full mt-2 text-[10px] font-mono text-muted/70 text-center py-1.5 active:opacity-70"
+          className="w-full mt-2 text-[12px] font-mono text-muted/70 text-center py-1.5 active:opacity-70"
         >
           {includeRetired ? `Hide the ${retired} lifts you no longer do` : `Include ${retired} lift${retired === 1 ? '' : 's'} you no longer do`}
         </button>

@@ -36,7 +36,7 @@ export default function FormGuide({ exerciseId }) {
 function GuideSection({ title, text }) {
   return (
     <div className="pl-3">
-      <h4 className="text-[11px] font-mono font-medium text-accent uppercase tracking-wider mb-1">
+      <h4 className="text-[13px] font-mono font-medium text-accent uppercase tracking-wider mb-1">
         {title}
       </h4>
       <p className="text-xs text-text/70 leading-relaxed">{text}</p>

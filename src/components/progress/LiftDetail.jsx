@@ -75,7 +75,7 @@ export default function LiftDetail({ lift, start, sessions, program, settings, o
           Progress
         </button>
         <h2 className="font-display text-2xl tracking-wider text-text leading-tight mt-1">{lift.name}</h2>
-        <p className="text-[10px] font-mono text-muted uppercase tracking-wider mt-1">
+        <p className="text-[12px] font-mono text-muted uppercase tracking-wider mt-1">
           {lift.inProgram ? lift.workouts.join(' · ') : 'Not in your program now'}
         </p>
       </div>
@@ -83,14 +83,14 @@ export default function LiftDetail({ lift, start, sessions, program, settings, o
       <div className="px-4 mt-3 space-y-3">
         <div className="grid grid-cols-2 gap-3">
           <div className="bg-card border border-border rounded-xl px-4 py-3">
-            <p className="text-[10px] font-mono text-muted uppercase tracking-wider">Last</p>
+            <p className="text-[12px] font-mono text-muted uppercase tracking-wider">Last</p>
             <p className="font-display text-3xl tracking-wide text-text leading-none mt-1.5">{lift.latest ? setText(lift.latest) : '—'}</p>
-            <p className="text-[10px] font-mono text-muted mt-1.5">{lift.latest ? shortDate(lift.latest.date) : 'Not logged yet'}</p>
+            <p className="text-[12px] font-mono text-muted mt-1.5">{lift.latest ? shortDate(lift.latest.date) : 'Not logged yet'}</p>
           </div>
           <div className={`bg-card border rounded-xl px-4 py-3 ${lift.status === 'up' ? 'border-accent/30' : 'border-border'}`}>
-            <p className="text-[10px] font-mono text-muted uppercase tracking-wider">Since {shortDate(start)}</p>
+            <p className="text-[12px] font-mono text-muted uppercase tracking-wider">Since {shortDate(start)}</p>
             <p className={`font-display text-3xl tracking-wide leading-none mt-1.5 ${tone.text}`}>{lift.change != null ? pct(lift.change) : '—'}</p>
-            <p className="text-[10px] font-mono text-muted mt-1.5">
+            <p className="text-[12px] font-mono text-muted mt-1.5">
               {lift.change != null ? `${lift.points.length} sessions compared`
                 : lift.timed ? 'Timed lifts are not scored'
                 : lift.status === 'single' ? 'One session so far' : 'Not trained in this period'}
@@ -101,24 +101,24 @@ export default function LiftDetail({ lift, start, sessions, program, settings, o
         {next && (
           <div className="bg-card border border-border rounded-xl px-4 py-3">
             <div className="flex items-baseline justify-between gap-3">
-              <p className="text-[10px] font-mono text-muted uppercase tracking-wider">Next session</p>
+              <p className="text-[12px] font-mono text-muted uppercase tracking-wider">Next session</p>
               {next.weight != null && <p className="text-xs font-mono font-medium text-text">{w(next.weight)}</p>}
             </div>
             <p className={`text-sm font-body font-medium mt-1.5 ${next.tone === 'accent' ? 'text-accent' : next.tone === 'warn' ? 'text-accent-secondary' : 'text-text'}`}>{next.headline}</p>
-            {next.detail && <p className="text-[11px] font-mono text-muted leading-snug mt-1">{next.detail}</p>}
+            {next.detail && <p className="text-[13px] font-mono text-muted leading-snug mt-1">{next.detail}</p>}
           </div>
         )}
 
         <div className="bg-card border border-border rounded-xl px-4 py-3.5">
           <div className="flex items-center justify-between gap-3 mb-3">
-            <p className="text-[10px] font-mono text-muted uppercase tracking-wider">History</p>
+            <p className="text-[12px] font-mono text-muted uppercase tracking-wider">History</p>
             <div className="flex gap-1" role="group" aria-label="What the chart shows">
               {[['weight', 'Weight'], ['reps', lift.timed ? 'Seconds' : 'Reps'], ...(lift.timed ? [] : [['score', 'Est. max']])].map(([key, label]) => (
                 <button
                   key={key}
                   onClick={() => setMetric(key)}
                   aria-pressed={shown === key}
-                  className={`px-2 py-1 rounded-md text-[10px] font-mono border transition-colors ${shown === key ? 'bg-accent/10 border-accent/30 text-accent' : 'border-border text-muted'}`}
+                  className={`px-2 py-1 rounded-md text-[12px] font-mono border transition-colors ${shown === key ? 'bg-accent/10 border-accent/30 text-accent' : 'border-border text-muted'}`}
                 >
                   {label}
                 </button>
@@ -127,24 +127,24 @@ export default function LiftDetail({ lift, start, sessions, program, settings, o
           </div>
           <HistoryChart series={series} unit={shown === 'reps' ? repsWord : unit} name={lift.name} whole={shown !== 'weight'} />
           {recordChanged && (
-            <p className="text-[10px] font-mono text-muted/70 leading-snug mt-2">
+            <p className="text-[12px] font-mono text-muted/70 leading-snug mt-2">
               Compared from {shortDate(measuredFrom)}. Before that this lift was logged a different way, so the earlier numbers are shown but not counted.
             </p>
           )}
         </div>
 
         <div className="bg-card border border-border rounded-xl px-4 py-3.5">
-          <p className="text-[10px] font-mono text-muted uppercase tracking-wider mb-1">Recent sessions</p>
+          <p className="text-[12px] font-mono text-muted uppercase tracking-wider mb-1">Recent sessions</p>
           {recent.length === 0 && <p className="text-xs font-mono text-muted py-3">Nothing logged yet.</p>}
           {recent.map((row, i) => (
             <div key={row.date} className={`flex items-baseline gap-3 py-2 ${i > 0 ? 'border-t border-border/60' : ''}`}>
-              <p className="text-[10px] font-mono text-muted w-12 shrink-0">{shortDate(row.date)}</p>
+              <p className="text-[12px] font-mono text-muted w-12 shrink-0">{shortDate(row.date)}</p>
               <p className="text-xs font-mono text-text leading-snug">{row.text}{lift.timed ? ' sec' : ''}</p>
             </div>
           ))}
           {best && !lift.timed && (
             <div className="flex items-baseline gap-3 pt-2.5 mt-1 border-t border-border">
-              <p className="text-[10px] font-mono text-accent w-12 shrink-0">Best</p>
+              <p className="text-[12px] font-mono text-accent w-12 shrink-0">Best</p>
               <p className="text-xs font-mono text-text">{w(best.weight)} × {best.reps} <span className="text-muted">· {shortDate(best.date)}</span></p>
             </div>
           )}
@@ -156,8 +156,8 @@ export default function LiftDetail({ lift, start, sessions, program, settings, o
 
 // Dotted lines at round values, each labelled in a gutter on the left, so any dot can be
 // read against them. The scale is stretched to the outer two lines.
-const GRID = '#3d4246'
-const LABEL = '#6b6e72'
+const GRID = '#565c62'
+const LABEL = '#a3a8ae'
 
 function HistoryChart({ series, unit, name, whole }) {
   if (series.length < 2) {
@@ -179,7 +179,7 @@ function HistoryChart({ series, unit, name, whole }) {
   const last = pts[pts.length - 1]
   return (
     <div>
-      <div className="flex justify-between text-[10px] font-mono text-muted mb-1">
+      <div className="flex justify-between text-[12px] font-mono text-muted mb-1">
         <span>{fmt(min)}{min === max ? '' : ` – ${fmt(max)}`} {unit}</span>
         <span className="text-text">{fmt(values[values.length - 1])} {unit}</span>
       </div>
@@ -187,15 +187,15 @@ function HistoryChart({ series, unit, name, whole }) {
         {ticks.map((t, i) => (
           <g key={t}>
             <line x1={gutter} x2={W - 2} y1={yOf(t)} y2={yOf(t)} stroke={GRID} strokeWidth="1" strokeDasharray="1 4" strokeLinecap="round" />
-            <text x={gutter - 6} y={yOf(t)} dy="3.2" textAnchor="end" fontSize="9" fontFamily="'DM Mono', monospace" fill={LABEL}>{labels[i]}</text>
+            <text x={gutter - 6} y={yOf(t)} dy="3.2" textAnchor="end" fontSize="9" fontFamily="'DM Sans', monospace" fill={LABEL}>{labels[i]}</text>
           </g>
         ))}
         <polygon points={`${pts[0][0]},${floor} ${pts.map(p => p.join(',')).join(' ')} ${last[0]},${floor}`} fill="rgba(232,255,71,0.07)" />
         <polyline points={pts.map(p => p.join(',')).join(' ')} fill="none" stroke={ACCENT} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-        {series.length <= 24 && pts.slice(0, -1).map(([x, y], i) => <circle key={i} cx={x} cy={y} r="2.2" fill="#0a0a0a" stroke={ACCENT} strokeWidth="1.2" />)}
+        {series.length <= 24 && pts.slice(0, -1).map(([x, y], i) => <circle key={i} cx={x} cy={y} r="2.2" fill="#111315" stroke={ACCENT} strokeWidth="1.2" />)}
         <circle cx={last[0]} cy={last[1]} r="4" fill={ACCENT} />
       </svg>
-      <div className="flex justify-between text-[10px] font-mono text-muted mt-1" style={{ paddingLeft: `${(gutter / W) * 100}%` }}>
+      <div className="flex justify-between text-[12px] font-mono text-muted mt-1" style={{ paddingLeft: `${(gutter / W) * 100}%` }}>
         <span>{shortDate(series[0].date)}</span>
         <span>{series.length} sessions</span>
         <span>{shortDate(series[series.length - 1].date)}</span>

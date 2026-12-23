@@ -14,7 +14,7 @@ export function pct(change) {
 
 const TONES = {
   up: { text: 'text-accent', color: '#e8ff47' },
-  flat: { text: 'text-accent-secondary', color: '#ff6b35' },
+  flat: { text: 'text-accent-secondary', color: '#ff8652' },
   down: { text: 'text-red-400', color: '#f87171' },
   none: { text: 'text-muted', color: '#6b6e72' },
 }

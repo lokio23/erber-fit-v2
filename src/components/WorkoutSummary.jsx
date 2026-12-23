@@ -3,7 +3,8 @@ import { Copy, Check } from 'lucide-react'
 import { useWorkout } from '../WorkoutContext'
 import { EXERCISE_LIBRARY } from '../data/workouts'
 import { getTodayStr } from '../utils/calculations'
-import { buildSummary, summaryText, setsText, percent } from '../utils/summary'
+import CountUp from './CountUp'
+import { buildSummary, highlight, summaryText, setsText, percent } from '../utils/summary'
 
 // One finished workout on one screen, laid out to be screenshotted: every lift, what was
 // done, and how it compared with last time. The fuller record goes out as text through
@@ -11,10 +12,10 @@ import { buildSummary, summaryText, setsText, percent } from '../utils/summary'
 
 const TONE = {
   up: { text: 'text-accent', color: '#e8ff47' },
-  same: { text: 'text-accent-secondary', color: '#ff6b35' },
+  same: { text: 'text-accent-secondary', color: '#ff8652' },
   down: { text: 'text-red-400', color: '#f87171' },
-  new: { text: 'text-muted', color: '#4a4d51' },
-  skipped: { text: 'text-muted/60', color: '#2a2d30' },
+  new: { text: 'text-muted', color: '#7b8187' },
+  skipped: { text: 'text-muted/60', color: '#3d4247' },
 }
 
 const shortDate = (dateStr) => new Date(dateStr + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
@@ -55,6 +56,7 @@ export default function WorkoutSummary({ session, onClose }) {
   }
 
   const { counts } = summary
+  const best = highlight(summary)
   const segments = [['up', counts.up], ['same', counts.same], ['down', counts.down], ['new', counts.new]].filter(([, n]) => n > 0)
   const change = summary.volumeChange
   const changeTone = change == null ? 'text-muted' : change > 0.005 ? 'text-accent' : change < -0.005 ? 'text-red-400' : 'text-accent-secondary'
@@ -69,15 +71,21 @@ export default function WorkoutSummary({ session, onClose }) {
       <div className="max-w-md mx-auto px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-[calc(var(--safe-bottom)+0.75rem)]">
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="font-display text-3xl tracking-wider text-text leading-none">{summary.name}</h2>
-          <p className="text-[11px] font-mono text-muted shrink-0">
+          <p className="text-[13px] font-mono text-muted shrink-0">
             {shortDate(summary.date)}{summary.minutes != null ? ` · ${summary.minutes} min` : ''}
           </p>
         </div>
 
-        <p className="text-[10px] font-mono text-muted uppercase tracking-wider mt-3">Total volume</p>
+        {/* The best of the day first. The figures follow for anyone who wants them. */}
+        <div className="animate-rise mt-3 rounded-xl border border-accent/25 bg-accent/10 px-4 py-3">
+          <p className="text-xl font-body font-bold text-accent leading-tight">{best.title}</p>
+          <p className="text-sm font-body text-text mt-1">{best.detail}</p>
+        </div>
+
+        <p className="text-[12px] font-mono text-muted uppercase tracking-wider mt-3">Total volume</p>
         <div className="flex items-baseline gap-2">
-          <p className="font-display text-6xl tracking-wide text-accent leading-[0.9]">{Math.round(summary.volume).toLocaleString('en-US')}</p>
-          <p className="text-[11px] font-mono text-muted">{summary.unit}</p>
+          <p className="font-display text-6xl tracking-wide text-accent leading-[0.9]"><CountUp value={summary.volume} /></p>
+          <p className="text-[13px] font-mono text-muted">{summary.unit}</p>
           <p className={`ml-auto text-xs font-mono text-right ${changeTone}`}>
             {change != null ? `${percent(change)} vs ${shortDate(summary.previousDate)}` : summary.previousDate ? `last ${shortDate(summary.previousDate)}` : 'first one logged'}
           </p>
@@ -90,7 +98,7 @@ export default function WorkoutSummary({ session, onClose }) {
                 <div key={key} className="rounded-full" style={{ flex: n, background: TONE[key].color }} />
               ))}
             </div>
-            <p className="text-[11px] font-mono text-muted mt-1.5">
+            <p className="text-[13px] font-mono text-muted mt-1.5">
               <span className="text-accent">{counts.up} up</span>
               {' · '}<span className={counts.same ? 'text-accent-secondary' : ''}>{counts.same} same</span>
               {' · '}<span className={counts.down ? 'text-red-400' : ''}>{counts.down} down</span>
@@ -104,11 +112,11 @@ export default function WorkoutSummary({ session, onClose }) {
           {summary.lifts.map((lift, i) => {
             const tone = TONE[lift.status]
             return (
-              <li key={`${lift.id}-${i}`} className="flex items-center gap-2.5 py-1.5 border-t border-border/70">
+              <li key={`${lift.id}-${i}`} className="flex items-center gap-2.5 py-1 border-t border-border/70">
                 <span className="w-[3px] h-7 shrink-0" style={{ background: tone.color }} aria-hidden="true" />
                 <div className="flex-1 min-w-0">
                   <p className={`text-[13px] font-body font-medium leading-tight truncate ${lift.status === 'skipped' ? 'text-muted' : 'text-text'}`}>{lift.name}</p>
-                  <p className="text-[11px] font-mono text-muted leading-tight mt-0.5 truncate">{setsText(lift.groups, lift)}</p>
+                  <p className="text-[13px] font-mono text-muted leading-tight mt-0.5 truncate">{setsText(lift.groups, lift)}</p>
                 </div>
                 <p className={`font-display text-lg tracking-wide leading-none text-right shrink-0 uppercase ${tone.text}`}>{lift.text}</p>
               </li>
@@ -116,7 +124,7 @@ export default function WorkoutSummary({ session, onClose }) {
           })}
         </ul>
 
-        <p className="text-[11px] font-mono text-muted border-t border-border/70 pt-2">
+        <p className="text-[13px] font-mono text-muted border-t border-border/70 pt-2">
           {summary.setsDone} of {summary.setsPlanned} sets
           {summary.bodyweight ? ` · bodyweight ${summary.bodyweight.weight} ${summary.unit}` : ''}
         </p>

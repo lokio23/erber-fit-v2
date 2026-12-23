@@ -79,9 +79,9 @@ export default function FriendsCard() {
 
       {made && (
         <div className="mt-3 px-3 py-3 rounded-lg bg-accent/10 border border-accent/20 text-center" role="status">
-          <p className="text-[10px] font-mono text-muted uppercase tracking-wider">PIN for {made.name}</p>
+          <p className="text-[12px] font-mono text-muted uppercase tracking-wider">PIN for {made.name}</p>
           <p className="text-3xl font-mono font-medium text-accent tracking-[0.2em] mt-1 select-all">{made.pin}</p>
-          <p className="text-[10px] font-mono text-muted/70 mt-1.5 leading-snug">
+          <p className="text-[12px] font-mono text-muted/70 mt-1.5 leading-snug">
             The account exists now. It is also saved in the list below.
           </p>
         </div>
@@ -93,7 +93,7 @@ export default function FriendsCard() {
             <li key={f.pin} className="flex items-center justify-between gap-3 py-2">
               <div className="min-w-0">
                 <p className="text-xs font-body text-text truncate">{f.name}</p>
-                <p className="text-[10px] font-mono text-muted/60">{f.createdAt ? `Added ${formatDate(f.createdAt)}` : ''}</p>
+                <p className="text-[12px] font-mono text-muted/60">{f.createdAt ? `Added ${formatDate(f.createdAt)}` : ''}</p>
               </div>
               <button
                 onClick={() => copy(f.pin)}
@@ -108,7 +108,7 @@ export default function FriendsCard() {
         </ul>
       )}
 
-      <p className="text-[10px] font-mono text-muted/50 mt-2.5 leading-snug">
+      <p className="text-[12px] font-mono text-muted/50 mt-2.5 leading-snug">
         A PIN is the whole key to that person's account, and there is no reset. If they lose it, it is here.
       </p>
     </div>

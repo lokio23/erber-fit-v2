@@ -33,19 +33,19 @@ export default function MuscleGroupTracker({ sessions }) {
   return (
     <div className="bg-card border border-border rounded-xl px-4 py-3.5">
       <div className="flex items-center justify-between mb-3">
-        <p className="text-[10px] font-mono text-muted uppercase tracking-wider">Muscle Group Tracker</p>
-        <p className="text-[10px] font-mono text-muted">4-Week View</p>
+        <p className="text-[12px] font-mono text-muted uppercase tracking-wider">Muscle Group Tracker</p>
+        <p className="text-[12px] font-mono text-muted">4-Week View</p>
       </div>
 
       {/* Header row */}
       <div className="flex items-center gap-1 mb-1.5">
         <div className="w-[72px] shrink-0" />
         {weekLabels.map((label, i) => (
-          <div key={i} className={`flex-1 text-center text-[8px] font-mono uppercase tracking-wider ${i === 0 ? 'text-accent' : 'text-muted/50'}`}>
+          <div key={i} className={`flex-1 text-center text-[10px] font-mono uppercase tracking-wider ${i === 0 ? 'text-accent' : 'text-muted/50'}`}>
             {label}
           </div>
         ))}
-        <div className="w-12 shrink-0 text-center text-[8px] font-mono text-muted/50 uppercase">Status</div>
+        <div className="w-12 shrink-0 text-center text-[10px] font-mono text-muted/50 uppercase">Status</div>
       </div>
 
       {/* Muscle group rows */}
@@ -54,7 +54,7 @@ export default function MuscleGroupTracker({ sessions }) {
           const currentZone = zoneOf(muscle, weeks[0])
           return (
             <div key={muscle} className="flex items-center gap-1">
-              <p className="text-[10px] font-mono text-muted w-[72px] text-right shrink-0 truncate">{muscle}</p>
+              <p className="text-[12px] font-mono text-muted w-[72px] text-right shrink-0 truncate">{muscle}</p>
               {weeks.map((sets, i) => {
                 const zone = zoneOf(muscle, sets)
                 return (
@@ -63,7 +63,7 @@ export default function MuscleGroupTracker({ sessions }) {
                   </div>
                 )
               })}
-              <div className={`w-12 shrink-0 text-center py-0.5 rounded-full text-[8px] font-mono ${ZONE_TEXT[currentZone]} ${ZONE_BADGE_BG[currentZone]}`}>
+              <div className={`w-12 shrink-0 text-center py-0.5 rounded-full text-[10px] font-mono ${ZONE_TEXT[currentZone]} ${ZONE_BADGE_BG[currentZone]}`}>
                 {ZONE_LABEL[currentZone]}
               </div>
             </div>
@@ -73,9 +73,9 @@ export default function MuscleGroupTracker({ sessions }) {
 
       {/* Legend */}
       <div className="flex items-center justify-center gap-3 mt-3 pt-2 border-t border-border">
-        <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-red-400" /><span className="text-[9px] font-mono text-muted">Below range</span></span>
-        <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-accent" /><span className="text-[9px] font-mono text-muted">Efficient</span></span>
-        <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-accent-secondary" /><span className="text-[9px] font-mono text-muted">Diminishing</span></span>
+        <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-red-400" /><span className="text-[11px] font-mono text-muted">Below range</span></span>
+        <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-accent" /><span className="text-[11px] font-mono text-muted">Efficient</span></span>
+        <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-accent-secondary" /><span className="text-[11px] font-mono text-muted">Diminishing</span></span>
       </div>
     </div>
   )

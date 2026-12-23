@@ -73,7 +73,7 @@ export default function AuthButton() {
         {/* The form sets an error and had nowhere to show it: a failed sign-in looked
             like nothing happening. */}
         {error && (
-          <p role="alert" className="absolute right-0 top-full mt-1.5 z-20 whitespace-nowrap px-2.5 py-1.5 rounded-lg bg-card border border-red-500/30 text-[11px] font-mono text-red-400 shadow-lg">
+          <p role="alert" className="absolute right-0 top-full mt-1.5 z-20 whitespace-nowrap px-2.5 py-1.5 rounded-lg bg-card border border-red-500/30 text-[13px] font-mono text-red-400 shadow-lg">
             {error}
           </p>
         )}

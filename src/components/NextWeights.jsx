@@ -76,10 +76,10 @@ export default function NextWeights({ workoutKeys, compact = false }) {
   return (
     <div className="bg-card border border-border rounded-xl px-4 py-3.5">
       <div className="flex items-baseline justify-between gap-3 mb-3">
-        <p className="text-[10px] font-mono text-muted uppercase tracking-wider shrink-0">
+        <p className="text-[12px] font-mono text-muted uppercase tracking-wider shrink-0">
           {compact ? 'Today’s plan' : 'Next weights'}
         </p>
-        <p className="text-[10px] font-mono text-muted/70 text-right">{summary}</p>
+        <p className="text-[12px] font-mono text-muted/70 text-right">{summary}</p>
       </div>
 
       <div className="space-y-1.5">
@@ -108,7 +108,7 @@ function Row({ row, w, showWorkouts, unit }) {
     )
     sub = `Up from ${w(rec.last.weight)} · aim for ${rec.goals[0]}+ reps`
   } else if (rec.status === 'no_data') {
-    right = <p className="text-[10px] font-mono text-muted/60">Not logged yet</p>
+    right = <p className="text-[12px] font-mono text-muted/60">Not logged yet</p>
   } else if (rec.status === 'estimate') {
     right = <p className="text-xs font-mono text-text">≈ {w(rec.weight)}</p>
     sub = describe(rec, unit).detail
@@ -131,16 +131,16 @@ function Row({ row, w, showWorkouts, unit }) {
         <div className="min-w-0">
           <p className="text-xs font-body font-medium text-text truncate">{row.name}</p>
           {showWorkouts && (
-            <p className="text-[9px] font-mono text-muted/50 uppercase tracking-wider mt-0.5">{row.workouts.join(' · ')}</p>
+            <p className="text-[11px] font-mono text-muted/50 uppercase tracking-wider mt-0.5">{row.workouts.join(' · ')}</p>
           )}
         </div>
         <div className="shrink-0 text-right">{right}</div>
       </div>
       {sub && (
-        <p className={`text-[10px] font-mono leading-snug mt-1 ${needsCheck ? 'text-accent-secondary/70' : 'text-muted'}`}>{sub}</p>
+        <p className={`text-[12px] font-mono leading-snug mt-1 ${needsCheck ? 'text-accent-secondary/70' : 'text-muted'}`}>{sub}</p>
       )}
       {progress && !rec.stalled && rec.nextWeight != null && (
-        <div className="h-1 rounded-full overflow-hidden mt-2" style={{ background: '#1a1c1e' }} role="progressbar" aria-valuenow={Math.round(progress.fraction * 100)} aria-valuemin={0} aria-valuemax={100} aria-label={`Progress to ${w(rec.nextWeight)}`}>
+        <div className="h-1 rounded-full overflow-hidden mt-2" style={{ background: '#2c3035' }} role="progressbar" aria-valuenow={Math.round(progress.fraction * 100)} aria-valuemin={0} aria-valuemax={100} aria-label={`Progress to ${w(rec.nextWeight)}`}>
           <div className="h-full rounded-full" style={{ width: `${Math.round(progress.fraction * 100)}%`, background: 'linear-gradient(to right, #b8cc30, #e8ff47)' }} />
         </div>
       )}

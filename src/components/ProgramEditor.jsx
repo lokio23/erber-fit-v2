@@ -97,7 +97,7 @@ export default function ProgramEditor({ dayKey, onClose }) {
         {/* Warm-up section */}
         {warmupExercises.length > 0 && (
           <>
-            <p className="text-[10px] font-mono text-blue-400/80 uppercase tracking-widest px-1">Warm-Up Exercises</p>
+            <p className="text-[12px] font-mono text-blue-400/80 uppercase tracking-widest px-1">Warm-Up Exercises</p>
             {warmupExercises.map((exercise, index) => (
               <div key={`wu-${exercise.id}-${index}`}>
                 {editingWarmupIndex === index ? (
@@ -119,7 +119,7 @@ export default function ProgramEditor({ dayKey, onClose }) {
                     </div>
                     <button onClick={() => setEditingWarmupIndex(index)} className="flex-1 text-left min-w-0">
                       <p className="text-sm font-body font-medium text-text truncate">{exercise.name}</p>
-                      <p className="text-[11px] font-mono text-muted mt-0.5">{exercise.sets}×{formatRepRange(exercise.repsMin, exercise.repsMax)} · {formatRestTime(exercise.restSeconds)}</p>
+                      <p className="text-[13px] font-mono text-muted mt-0.5">{exercise.sets}×{formatRepRange(exercise.repsMin, exercise.repsMax)} · {formatRestTime(exercise.restSeconds)}</p>
                     </button>
                     <button onClick={() => setConfirmAction({ type: 'removeWarmup', index })} className="p-2 text-muted hover:text-accent-secondary active:opacity-70 transition-colors shrink-0"><Trash2 size={14} /></button>
                   </div>
@@ -150,7 +150,7 @@ export default function ProgramEditor({ dayKey, onClose }) {
         {/* Divider */}
         <div className="flex items-center gap-2 pt-2 pb-1">
           <div className="flex-1 h-px bg-border" />
-          <span className="text-[10px] font-mono text-muted/50 uppercase tracking-widest">Main Exercises</span>
+          <span className="text-[12px] font-mono text-muted/50 uppercase tracking-widest">Main Exercises</span>
           <div className="flex-1 h-px bg-border" />
         </div>
 
@@ -193,7 +193,7 @@ export default function ProgramEditor({ dayKey, onClose }) {
                   <p className="text-sm font-body font-medium text-text truncate">
                     {exercise.name}
                   </p>
-                  <p className="text-[11px] font-mono text-muted mt-0.5">
+                  <p className="text-[13px] font-mono text-muted mt-0.5">
                     {exercise.sets}×{formatRepRange(exercise.repsMin, exercise.repsMax)} · {formatRestTime(exercise.restSeconds)}
                   </p>
                 </button>
@@ -314,22 +314,22 @@ function ExerciseEditForm({ exercise, onSave, onCancel }) {
       />
       <div className="grid grid-cols-4 gap-2">
         <div>
-          <label className="text-[10px] font-mono text-muted block mb-1">Sets</label>
+          <label className="text-[12px] font-mono text-muted block mb-1">Sets</label>
           <input type="number" inputMode="numeric" value={sets} onChange={e => setSets(e.target.value)}
             className="w-full bg-bg border border-border rounded px-2 py-1.5 text-xs font-mono text-text text-center focus:outline-none focus:border-accent/50" />
         </div>
         <div>
-          <label className="text-[10px] font-mono text-muted block mb-1">Min reps</label>
+          <label className="text-[12px] font-mono text-muted block mb-1">Min reps</label>
           <input type="number" inputMode="numeric" value={repsMin} onChange={e => setRepsMin(e.target.value)}
             className="w-full bg-bg border border-border rounded px-2 py-1.5 text-xs font-mono text-text text-center focus:outline-none focus:border-accent/50" />
         </div>
         <div>
-          <label className="text-[10px] font-mono text-muted block mb-1">Max reps</label>
+          <label className="text-[12px] font-mono text-muted block mb-1">Max reps</label>
           <input type="number" inputMode="numeric" value={repsMax} onChange={e => setRepsMax(e.target.value)}
             className="w-full bg-bg border border-border rounded px-2 py-1.5 text-xs font-mono text-text text-center focus:outline-none focus:border-accent/50" />
         </div>
         <div>
-          <label className="text-[10px] font-mono text-muted block mb-1">Rest (s)</label>
+          <label className="text-[12px] font-mono text-muted block mb-1">Rest (s)</label>
           <input type="number" inputMode="numeric" value={restSeconds} onChange={e => setRestSeconds(e.target.value)}
             className="w-full bg-bg border border-border rounded px-2 py-1.5 text-xs font-mono text-text text-center focus:outline-none focus:border-accent/50" />
         </div>
@@ -396,22 +396,22 @@ function AddExercisePanel({ onAdd, onCancel, existingIds, dayKey, isWarmup }) {
           className="w-full bg-bg border border-border rounded-lg px-3 py-2 text-sm font-body text-text focus:outline-none focus:border-accent/50" />
         <div className="grid grid-cols-4 gap-2">
           <div>
-            <label className="text-[10px] font-mono text-muted block mb-1">Sets</label>
+            <label className="text-[12px] font-mono text-muted block mb-1">Sets</label>
             <input type="number" inputMode="numeric" value={customSets} onChange={e => setCustomSets(e.target.value)}
               className="w-full bg-bg border border-border rounded px-2 py-1.5 text-xs font-mono text-text text-center focus:outline-none focus:border-accent/50" />
           </div>
           <div>
-            <label className="text-[10px] font-mono text-muted block mb-1">Min</label>
+            <label className="text-[12px] font-mono text-muted block mb-1">Min</label>
             <input type="number" inputMode="numeric" value={customRepsMin} onChange={e => setCustomRepsMin(e.target.value)}
               className="w-full bg-bg border border-border rounded px-2 py-1.5 text-xs font-mono text-text text-center focus:outline-none focus:border-accent/50" />
           </div>
           <div>
-            <label className="text-[10px] font-mono text-muted block mb-1">Max</label>
+            <label className="text-[12px] font-mono text-muted block mb-1">Max</label>
             <input type="number" inputMode="numeric" value={customRepsMax} onChange={e => setCustomRepsMax(e.target.value)}
               className="w-full bg-bg border border-border rounded px-2 py-1.5 text-xs font-mono text-text text-center focus:outline-none focus:border-accent/50" />
           </div>
           <div>
-            <label className="text-[10px] font-mono text-muted block mb-1">Rest</label>
+            <label className="text-[12px] font-mono text-muted block mb-1">Rest</label>
             <input type="number" inputMode="numeric" value={customRest} onChange={e => setCustomRest(e.target.value)}
               className="w-full bg-bg border border-border rounded px-2 py-1.5 text-xs font-mono text-text text-center focus:outline-none focus:border-accent/50" />
           </div>
@@ -452,7 +452,7 @@ function AddExercisePanel({ onAdd, onCancel, existingIds, dayKey, isWarmup }) {
           className="w-full text-left px-3 py-2 rounded-lg border border-dashed border-accent/30 hover:bg-accent/5 active:opacity-70"
         >
           <p className="text-xs font-body text-accent">+ (Blank)</p>
-          <p className="text-[10px] font-mono text-muted">Type your own exercise</p>
+          <p className="text-[12px] font-mono text-muted">Type your own exercise</p>
         </button>
         {filtered.map(ex => (
           <button
@@ -463,7 +463,7 @@ function AddExercisePanel({ onAdd, onCancel, existingIds, dayKey, isWarmup }) {
             <p className={`text-xs font-body ${ex.isCore ? 'text-accent' : 'text-text'}`}>
               {ex.isCore ? '⚡ ' : ''}{ex.name}
             </p>
-            <p className="text-[10px] font-mono text-muted">
+            <p className="text-[12px] font-mono text-muted">
               {ex.isCore ? 'CORE · ' : ''}{ex.sets}×{formatRepRange(ex.repsMin, ex.repsMax)}
             </p>
           </button>

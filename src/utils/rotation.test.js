@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { rotationKeys, nextWorkoutKey, defaultWorkoutKey, lastSessionOfWorkout, sessionIdFor, pendingPostponement } from './rotation'
+import { rotationKeys, nextWorkoutKey, defaultWorkoutKey, lastSessionOfWorkout, sessionIdFor, pendingPostponement, roundSoFar } from './rotation'
 import { DEFAULT_PROGRAM } from '../data/workouts'
 
 const program = DEFAULT_PROGRAM
@@ -228,5 +228,30 @@ describe('session ids', () => {
 
   it('keep the ABS id as it was', () => {
     expect(sessionIdFor('2026-12-05', 'abs')).toBe('2026-12-05_abs')
+  })
+})
+
+describe('the round so far', () => {
+  const ORDER = ['PUSH A', 'PULL A', 'LEGS A', 'PUSH B', 'PULL B', 'LEGS B']
+  const run = (list) => list.map((name, i) => did(`2026-12-${String(i + 1).padStart(2, '0')}`, name))
+  const round = (sessions) => names([...roundSoFar(sessions, program).done])
+
+  it('fills in as workouts are done, out of order or not', () => {
+    expect(round([])).toEqual([])
+    expect(round(run(['PUSH A', 'LEGS A']))).toEqual(['PUSH A', 'LEGS A'])
+  })
+
+  it('stays full until the next workout, then starts over', () => {
+    expect(round(run(ORDER))).toEqual(ORDER)
+    expect(round(run([...ORDER, 'PUSH A']))).toEqual(['PUSH A'])
+  })
+
+  it('starts over when a workout comes round again after one was missed', () => {
+    expect(round(run(['PUSH A', 'PULL A', 'PUSH B', 'PUSH A']))).toEqual(['PUSH A'])
+  })
+
+  it('does not count ABS or a workout with nothing logged', () => {
+    const empty = did('2026-12-03', 'LEGS A', { exercises: [{ exerciseId: 'barbell_squat', sets: [] }] })
+    expect(round([...run(['PUSH A']), empty, did('2026-12-04', 'ABS', { workoutKey: 'abs' })])).toEqual(['PUSH A'])
   })
 })

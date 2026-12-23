@@ -1,17 +1,28 @@
 @import "tailwindcss";
 
 @theme {
-  --color-bg: #0a0a0a;
-  --color-card: #161819;
-  --color-border: #222527;
+  --color-bg: #111315;
+  --color-card: #1d2023;
+  --color-border: #30353a;
   --color-accent: #e8ff47;
-  --color-accent-secondary: #ff6b35;
-  --color-text: #e2e2e2;
-  --color-muted: #6b6e72;
+  --color-accent-secondary: #ff8652;
+  --color-text: #f2f2ef;
+  --color-muted: #a3a8ae;
 
   --font-display: "Bebas Neue", sans-serif;
   --font-body: "DM Sans", sans-serif;
-  --font-mono: "DM Mono", monospace;
+  /* Labels and figures. Once a monospace, now the body face with figures of one width,
+     so columns still line up and a ticking clock does not jitter. */
+  --font-mono: "DM Sans", sans-serif;
+  --font-mono--font-feature-settings: "tnum";
+
+  --text-xs: 0.8125rem;
+  --text-sm: 0.9375rem;
+
+  --radius-md: 0.625rem;
+  --radius-lg: 0.875rem;
+  --radius-xl: 1.25rem;
+  --radius-2xl: 1.5rem;
 }
 
 /* The strip at the bottom of an iPhone that belongs to the home bar. Zero in a browser
@@ -51,4 +62,17 @@ input[type="number"] {
 
 ::-webkit-scrollbar {
   display: none;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.animate-rise { animation: rise 0.35s ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
