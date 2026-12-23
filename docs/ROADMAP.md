@@ -370,6 +370,16 @@ more sets than they could use. Revision 15 in [`PROGRAM-AUDIT.md`](PROGRAM-AUDIT
 - [ ] Side and rear delts are just above their floor at 4.5 sessions a week. Extra shoulder
       work, if wanted, belongs there.
 
+## Stage 1.15 — A clock for the workout (December 2026)
+
+- [x] **Time since START, in the header.** While a workout is open the header stays at the top
+      of the screen with the elapsed time in it, on every tab. It is worked out from the
+      session's `startedAt`, so locking the phone or closing the app does not stop it
+      (`utils/workoutClock.js`).
+- [ ] It runs until the workout is finished, so one left open keeps counting until midnight.
+      The duration in the summary and History is measured to the last logged set instead, and
+      is the one to trust afterwards.
+
 ---
 
 ## Stage 2 — Exercise variety

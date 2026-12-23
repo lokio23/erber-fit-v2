@@ -5,7 +5,7 @@ import TodayWorkout from './components/TodayWorkout'
 import WorkoutHistory from './components/WorkoutHistory'
 import Settings from './components/Settings'
 import RestTimer from './components/RestTimer'
-import AuthButton from './components/AuthButton'
+import AppHeader from './components/AppHeader'
 import ErrorBoundary from './components/ErrorBoundary'
 
 const ProgressCharts = lazy(() => import('./components/ProgressCharts'))
@@ -34,15 +34,7 @@ export default function App() {
   return (
     <WorkoutProvider>
       <div className="flex flex-col min-h-dvh bg-bg">
-        {/* Header */}
-        <header className="flex items-center justify-between px-5 pt-[env(safe-area-inset-top)] bg-bg border-b border-transparent" style={{ boxShadow: '0 1px 0 0 rgba(232,255,71,0.12)' }}>
-          <div className="py-4">
-            <h1 className="font-display text-2xl tracking-wider text-accent leading-none" style={{ textShadow: '0 0 20px rgba(232,255,71,0.4), 0 0 8px rgba(232,255,71,0.2)' }}>
-              ERBER FIT
-            </h1>
-          </div>
-          <AuthButton />
-        </header>
+        <AppHeader />
 
         {/* Main content */}
         <ErrorBoundary>
