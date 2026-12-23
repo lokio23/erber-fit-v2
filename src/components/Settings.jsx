@@ -208,7 +208,7 @@ export default function Settings() {
               <div className="flex items-center gap-2.5 mb-2">
                 <Zap size={16} className="text-accent-secondary" />
                 <div>
-                  <p className="text-sm font-body font-medium text-accent-secondary">Deload Week Active</p>
+                  <p className="text-sm font-body font-medium text-accent-secondary">Easy week is on</p>
                   <p className="text-xs font-mono text-muted mt-0.5">
                     Sets halved until {formatDate(settings.deloadActiveUntil)}
                   </p>
