@@ -10,6 +10,7 @@ import Sparkline, { linePoints } from './progress/Sparkline'
 import { pct, toneOf, toneOfChange, shortDate } from './progress/format'
 import { EXERCISE_LIBRARY } from '../data/workouts'
 import { displayWeight, getTodayStr } from '../utils/calculations'
+import { perfectWeeks } from '../utils/week'
 import { buildProgress, periodStart, rankLifts, GROUPS } from '../utils/progress'
 
 // The Progress tab in four parts, in the order they were asked for: the days trained,
@@ -41,6 +42,8 @@ export default function ProgressCharts({ jumpTo = null }) {
   }, [selected])
   useLayoutEffect(() => { if (jumpTo) jump(jumpTo) }, [jumpTo])
 
+  const stats = useMemo(() => perfectWeeks(sessions, EXERCISE_LIBRARY, today), [sessions, today])
+  const perfect = useMemo(() => new Set(stats.weeks.filter(w => w.perfect).map(w => w.week)), [stats])
   const runStart = useMemo(() => periodStart(sessions, 'run', today), [sessions, today])
   const progress = useMemo(
     () => buildProgress({ sessions, program, library: EXERCISE_LIBRARY, period, today }),
@@ -99,10 +102,10 @@ export default function ProgressCharts({ jumpTo = null }) {
 
       <div className="px-4 space-y-3">
         <Heading id="days" title="TRAINING DAYS" />
-        <TrainingDays sessions={sessions} program={program} today={today} />
+        <TrainingDays sessions={sessions} program={program} today={today} perfect={perfect} />
 
         <Heading id="muscles" title="MUSCLES THIS WEEK" />
-        <MusclesThisWeek sessions={sessions} />
+        <MusclesThisWeek sessions={sessions} stats={stats} />
 
         <Heading id="strength" title="PROGRESS">
           <div className="flex gap-1.5 mt-2" role="group" aria-label="Period">

@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
-import { Copy, Check } from 'lucide-react'
+import { Copy, Check, Trophy } from 'lucide-react'
 import { useWorkout } from '../WorkoutContext'
 import { EXERCISE_LIBRARY } from '../data/workouts'
 import { getTodayStr } from '../utils/calculations'
+import { perfectWeekAward } from '../utils/week'
 import CountUp from './CountUp'
 import { buildSummary, highlight, summaryText, setsText, percent } from '../utils/summary'
 
@@ -49,6 +50,8 @@ export default function WorkoutSummary({ session, onClose }) {
     [session, sessions, program, settings]
   )
 
+  const award = useMemo(() => perfectWeekAward(session, sessions, EXERCISE_LIBRARY), [session, sessions])
+
   const handleCopy = async () => {
     const ok = await copyText(summaryText(summary))
     setCopied(ok ? 'yes' : 'no')
@@ -75,6 +78,19 @@ export default function WorkoutSummary({ session, onClose }) {
             {shortDate(summary.date)}{summary.minutes != null ? ` · ${summary.minutes} min` : ''}
           </p>
         </div>
+
+        {award && (
+          <div className="animate-rise mt-3 rounded-xl border-2 border-accent bg-card px-4 py-4 text-center">
+            <Trophy size={30} className="mx-auto text-accent" aria-hidden="true" />
+            <p className="text-2xl font-body font-bold text-accent leading-tight mt-1.5">Perfect week</p>
+            <p className="text-sm font-body text-text mt-1">You hit all {award.total} muscles.</p>
+            <p className="text-sm font-body text-muted mt-1">
+              {award.count === 1 ? 'Your first one.'
+                : award.streak > 1 ? `${award.streak} in a row${award.streak === award.bestStreak ? ', your best streak' : `. Your best is ${award.bestStreak}`}.`
+                  : `That makes ${award.count}. A new streak starts here.`}
+            </p>
+          </div>
+        )}
 
         {/* The best of the day first. The figures follow for anyone who wants them. */}
         <div className="animate-rise mt-3 rounded-xl border border-accent/25 bg-accent/10 px-4 py-3">
