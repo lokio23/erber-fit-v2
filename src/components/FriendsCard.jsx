@@ -1,9 +1,15 @@
 import { useState } from 'react'
-import { UserPlus, Copy, Check } from 'lucide-react'
+import { UserPlus, Copy, Check, Share2 } from 'lucide-react'
 import { useWorkout } from '../WorkoutContext'
 import { createInviteClient } from '../lib/supabase'
 import { createAccount, addFriend } from '../utils/accounts'
 import { getTodayStr, formatDate } from '../utils/calculations'
+import { copyText } from '../utils/copyText'
+
+// Where the app lives: this copy's own address, so it is right wherever it is hosted.
+// It never carries a PIN. Links get previewed, forwarded and kept in browser history, and
+// a PIN is the whole key to an account.
+const APP_LINK = new URL(import.meta.env.BASE_URL, window.location.origin).href
 
 // Shown to the owner only. One tap makes a PIN and the account behind it; the owner
 // hands the PIN to a friend, who signs in with it like anyone else.
@@ -16,6 +22,8 @@ export default function FriendsCard() {
   const [copied, setCopied] = useState(null)
 
   const friends = settings.friends || []
+  // Phones have a share sheet; some desktop browsers do not, and only get the copy button.
+  const canShare = typeof navigator.share === 'function'
 
   const create = async (e) => {
     e.preventDefault()
@@ -36,13 +44,18 @@ export default function FriendsCard() {
     setBusy(false)
   }
 
-  const copy = async (pin) => {
+  const copy = async (text) => {
+    // If it fails, the text is on screen to be read out or selected instead.
+    if (!(await copyText(text))) return
+    setCopied(text)
+    setTimeout(() => setCopied(c => (c === text ? null : c)), 1500)
+  }
+
+  const share = async () => {
     try {
-      await navigator.clipboard.writeText(pin)
-      setCopied(pin)
-      setTimeout(() => setCopied(c => (c === pin ? null : c)), 1500)
+      await navigator.share({ title: 'Erber Fit', url: APP_LINK })
     } catch {
-      // No clipboard access: the PIN is on screen to be read out instead.
+      // Closed without picking anyone. The copy button is right beside it.
     }
   }
 
@@ -86,6 +99,31 @@ export default function FriendsCard() {
           </p>
         </div>
       )}
+
+      <div className="mt-3">
+        <p className="text-[12px] font-mono text-muted">App link to send them</p>
+        <div className="flex gap-2 mt-1.5">
+          <button
+            onClick={() => copy(APP_LINK)}
+            aria-label="Copy the app link"
+            className="flex-1 min-w-0 h-11 flex items-center justify-between gap-2 px-3 rounded-lg bg-bg border border-border text-xs font-mono text-text hover:border-accent/30 active:opacity-70"
+          >
+            <span className="truncate">{APP_LINK.replace(/^https?:\/\//, '').replace(/\/$/, '')}</span>
+            <span role="status" className="flex items-center gap-1.5 shrink-0 text-accent">
+              {copied === APP_LINK ? <>Copied <Check size={14} /></> : <Copy size={14} className="text-muted" />}
+            </span>
+          </button>
+          {canShare && (
+            <button
+              onClick={share}
+              aria-label="Share the app link"
+              className="w-11 h-11 shrink-0 flex items-center justify-center rounded-lg bg-accent/10 border border-accent/20 text-accent hover:bg-accent/20 active:opacity-70"
+            >
+              <Share2 size={18} />
+            </button>
+          )}
+        </div>
+      </div>
 
       {friends.length > 0 && (
         <ul className="mt-3 border-t border-border divide-y divide-border/60">
