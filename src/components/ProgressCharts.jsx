@@ -5,6 +5,7 @@ import NextWeights from './NextWeights'
 import BodyTracker from './BodyTracker'
 import LiftDetail from './progress/LiftDetail'
 import MusclesThisWeek from './progress/MusclesThisWeek'
+import TapChart from './progress/TapChart'
 import TrainingDays from './progress/TrainingDays'
 import Sparkline, { linePoints } from './progress/Sparkline'
 import { pct, toneOf, toneOfChange, shortDate } from './progress/format'
@@ -114,7 +115,7 @@ export default function ProgressCharts({ jumpTo = null }) {
             ))}
           </div>
         </Heading>
-        <StrengthHero progress={progress} />
+        <StrengthHero key={progress.start} progress={progress} />
         <GroupSplit groups={progress.groups} />
         {/* The same lifts asked two questions: which have gained, and which go up next. */}
         <div className="grid grid-cols-2 gap-1.5 pt-2" role="group" aria-label="Lifts">
@@ -142,6 +143,7 @@ function Heading({ id, title, children }) {
 }
 
 function StrengthHero({ progress }) {
+  const [picked, setPicked] = useState(null)
   const { summary, index, start } = progress
   if (summary.change == null) {
     return (
@@ -179,12 +181,23 @@ function StrengthHero({ progress }) {
         </p>
       </div>
       {pts.length > 1 && (
-        <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto mt-2" role="img" aria-label={`Average strength change by week, ending at ${pct(summary.change)}`}>
+        <div className="mt-2">
+        <TapChart
+          points={pts} width={W} height={H} selected={picked} onSelect={setPicked} label="Strength by week"
+          describe={(i) => ({
+            title: i === pts.length - 1 ? 'This week' : `Week of ${shortDate(index[i].week)}`,
+            lines: [`${pct(values[i])} since ${shortDate(start)}`, `${index[i].lifts} lift${index[i].lifts === 1 ? '' : 's'} compared`],
+          })}
+        >
+        <svg viewBox={`0 0 ${W} ${H}`} className="block w-full h-auto" role="img" aria-label={`Average strength change by week, ending at ${pct(summary.change)}`}>
           <line x1="8" x2={W - 8} y1={zeroY} y2={zeroY} stroke="#3d4247" strokeWidth="1" strokeDasharray="3 4" />
           <polygon points={`${pts[0][0]},${zeroY} ${line} ${last[0]},${zeroY}`} fill={tone.color} opacity="0.09" />
           <polyline points={line} fill="none" stroke={tone.color} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+          {pts.length <= 24 && pts.slice(0, -1).map(([x, y], i) => <circle key={i} cx={x} cy={y} r="2.4" fill="#111315" stroke={tone.color} strokeWidth="1.3" />)}
           <circle cx={last[0]} cy={last[1]} r="4.5" fill={tone.color} />
         </svg>
+        </TapChart>
+        </div>
       )}
       <div className="flex justify-between text-[12px] font-mono text-muted mt-1">
         <span>{shortDate(start)}</span>

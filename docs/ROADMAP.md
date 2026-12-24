@@ -430,6 +430,14 @@ jump to each. The training-day grid and the folded sections of the earlier versi
 
 ---
 
+## Stage 1.19 — Graphs you can tap (December 2026)
+
+- [x] A tap on a lift's history graph, or the strength graph, shows that point's date and what
+      was done (`progress/TapChart.jsx`). A finger drawn along it reads each point in turn.
+- [x] The history graph names the peak and its date; tapping that goes to it.
+
+---
+
 ## Stage 2 — Exercise variety
 
 **Designed in detail in [VARIATION-DESIGN.md](VARIATION-DESIGN.md) — read that first.**
