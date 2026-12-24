@@ -19,6 +19,9 @@ const TABS = [
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('today')
+  // The part of the Progress tab to open at, when something on Today points to one.
+  const [progressAt, setProgressAt] = useState(null)
+  const openTab = (id, at = null) => { setProgressAt(at); setActiveTab(id) }
   // runId increments on every start so logging two sets with the same rest
   // period still restarts the countdown — the duration alone doesn't change.
   const [timer, setTimer] = useState({ seconds: 0, runId: 0, active: false })
@@ -42,11 +45,11 @@ export default function App() {
             and the rest timer while it is up. Without the timer's share, the last
             buttons of a workout sat under it with nowhere left to scroll. */}
         <main className="flex-1 overflow-y-auto pb-[calc(5rem+var(--safe-bottom)+var(--rest-timer-h,0px))]">
-          {activeTab === 'today' && <TodayWorkout onStartTimer={handleStartTimer} onOpenProgress={() => setActiveTab('progress')} />}
+          {activeTab === 'today' && <TodayWorkout onStartTimer={handleStartTimer} onOpenProgress={() => openTab('progress', 'body')} />}
           {activeTab === 'history' && <WorkoutHistory />}
           {activeTab === 'progress' && (
             <Suspense fallback={<div className="p-5 text-muted font-mono text-sm">Loading...</div>}>
-              <ProgressCharts />
+              <ProgressCharts jumpTo={progressAt} />
             </Suspense>
           )}
           {activeTab === 'settings' && <Settings />}
@@ -71,7 +74,7 @@ export default function App() {
               return (
                 <button
                   key={id}
-                  onClick={() => setActiveTab(id)}
+                  onClick={() => openTab(id)}
                   className={`flex-1 h-full flex flex-col items-center justify-center gap-1 transition-colors ${
                     isActive ? 'text-accent' : 'text-muted'
                   }`}

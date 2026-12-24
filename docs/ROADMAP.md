@@ -401,6 +401,21 @@ needs migrating back. Do not reset main to the tag: that would lose any later wo
 
 ---
 
+## Stage 1.17 — Progress tab in four parts (December 2026)
+
+The tab now runs training days, muscles this week, progress, body, with buttons at the top to
+jump to each. The training-day grid and the folded sections of the earlier version are gone.
+
+- [x] **Training days** (`progress/TrainingDays.jsx`): this week large, past weeks as rows, each
+      day in the color of its workout. A full week is six days, wherever the rest day falls.
+- [x] **Muscles this week** (`progress/MusclesThisWeek.jsx`): all twelve, by push, pull, legs and
+      core, against the low end of their range. The four-week table is one tap away, and no longer
+      marks the week in progress as low.
+- [x] **Progress**: strength, then the lifts, ranked by gain or by what goes up next.
+- [x] **Body**: every measurement and weigh-in listed without opening anything.
+
+---
+
 ## Stage 2 — Exercise variety
 
 **Designed in detail in [VARIATION-DESIGN.md](VARIATION-DESIGN.md) — read that first.**

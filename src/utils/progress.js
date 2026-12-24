@@ -252,11 +252,14 @@ export function rankLifts(lifts, { group = 'All', sort = 'gain', query = '', inc
   })
 }
 
-// One column per week, Monday first, for the training-day grid. Goes back to the first
+// One entry per week, Monday first, for the training days. Each day names the workouts
+// done on it, so it can be colored by them. Goes back to the first
 // workout or `maxWeeks`, whichever is nearer.
 export function trainingWeeks(sessions, today, maxWeeks = 52) {
   const dates = new Set(trainedDates(sessions))
   if (dates.size === 0) return []
+  const names = {}
+  for (const s of sessions) if (isTrained(s)) (names[s.date] ||= []).push(s.workoutName || '')
   const first = [...dates][0]
   const thisWeek = getWeekStart(today)
   let week = getWeekStart(first)
@@ -266,7 +269,7 @@ export function trainingWeeks(sessions, today, maxWeeks = 52) {
   for (; week <= thisWeek; week = addDays(week, 7)) {
     const days = Array.from({ length: 7 }, (_, i) => {
       const date = addDays(week, i)
-      return { date, trained: dates.has(date), future: date > today }
+      return { date, trained: dates.has(date), names: names[date] || [], past: date < today, future: date > today }
     })
     out.push({ week, days, count: days.filter(d => d.trained).length })
   }
