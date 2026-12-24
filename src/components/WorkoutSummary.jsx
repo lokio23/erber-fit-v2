@@ -4,6 +4,7 @@ import { useWorkout } from '../WorkoutContext'
 import { EXERCISE_LIBRARY } from '../data/workouts'
 import { getTodayStr } from '../utils/calculations'
 import { perfectWeekAward } from '../utils/week'
+import { copyText } from '../utils/copyText'
 import CountUp from './CountUp'
 import { buildSummary, highlight, summaryText, setsText, percent } from '../utils/summary'
 
@@ -20,26 +21,6 @@ const TONE = {
 }
 
 const shortDate = (dateStr) => new Date(dateStr + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-
-async function copyText(text) {
-  try {
-    await navigator.clipboard.writeText(text)
-    return true
-  } catch {
-    // Older iOS, or a page without clipboard permission: the selection route.
-    const area = document.createElement('textarea')
-    area.value = text
-    area.setAttribute('readonly', '')
-    area.style.position = 'fixed'
-    area.style.opacity = '0'
-    document.body.appendChild(area)
-    area.select()
-    let ok = false
-    try { ok = document.execCommand('copy') } catch { ok = false }
-    document.body.removeChild(area)
-    return ok
-  }
-}
 
 export default function WorkoutSummary({ session, onClose }) {
   const { sessions, program, settings } = useWorkout()
