@@ -34,17 +34,26 @@ const KIND = {
 }
 export const MUSCLE_KINDS = ['Push', 'Pull', 'Legs', 'Core']
 
-// Every tracked muscle, sets or none, against the low end of its range.
+// Where a muscle's sets stand against its range, in words: what is left to reach it, how
+// far into it the week has gone, or how far past the top.
+function standing(sets, low, high) {
+  const n = (x) => Math.round(x * 10) / 10
+  if (sets < low) return { zone: 'under', note: `${n(low - sets)} to go` }
+  if (sets > high) return { zone: 'over', note: `${n(sets - high)} over ${high}` }
+  return { zone: 'in', note: sets === low ? 'In range' : `+${n(sets - low)} over ${low}` }
+}
+
+// Every tracked muscle, sets or none, against its weekly range.
 export function musclesThisWeek(setsByMuscle = {}) {
   const rows = MUSCLE_GROUP_ORDER.map(muscle => {
     const sets = Math.round((setsByMuscle[muscle] || 0) * 10) / 10
-    const { min, high } = bandFor(muscle)
-    return { muscle, kind: KIND[muscle], sets, target: min, high, reached: sets >= min, fraction: Math.min(1, sets / min) }
+    const { min: low, high } = bandFor(muscle)
+    return { muscle, kind: KIND[muscle], sets, low, high, ...standing(sets, low, high) }
   })
   return {
     groups: MUSCLE_KINDS.map(kind => ({ kind, rows: rows.filter(r => r.kind === kind) })),
     total: rows.length,
-    hit: rows.filter(r => r.sets > 0).length,
-    reached: rows.filter(r => r.reached).length,
+    inRange: rows.filter(r => r.zone === 'in').length,
+    over: rows.filter(r => r.zone === 'over').length,
   }
 }

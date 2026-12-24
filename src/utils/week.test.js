@@ -38,9 +38,15 @@ describe('muscles this week', () => {
     expect([...listed].sort()).toEqual([...MUSCLE_GROUP_ORDER].sort())
   })
 
-  it('counts what has been hit and what has reached its range', () => {
-    const w = musclesThisWeek({ Chest: 12, Back: 4.5, Core: 4 })
-    expect(w).toMatchObject({ total: 12, hit: 3, reached: 2 })
-    expect(w.groups.find(g => g.kind === 'Pull').rows[0]).toMatchObject({ muscle: 'Back', sets: 4.5, target: 10, fraction: 0.45, reached: false })
+  it('says how far each muscle is from its range, into it, or past it', () => {
+    const w = musclesThisWeek({ Quads: 14, Back: 4.5, Chest: 12, Glutes: 20, Biceps: 23.5, Core: 9 })
+    const row = (muscle) => w.groups.flatMap(g => g.rows).find(r => r.muscle === muscle)
+    expect(row('Back')).toMatchObject({ low: 12, high: 20, zone: 'under', note: '7.5 to go' })
+    expect(row('Chest')).toMatchObject({ zone: 'in', note: 'In range' })
+    expect(row('Quads')).toMatchObject({ zone: 'in', note: '+2 over 12' })
+    expect(row('Glutes')).toMatchObject({ zone: 'in', note: '+8 over 12' })
+    expect(row('Biceps')).toMatchObject({ zone: 'over', note: '3.5 over 20' })
+    expect(row('Core')).toMatchObject({ low: 4, high: 12, zone: 'in', note: '+5 over 4' })
+    expect(w).toMatchObject({ total: 12, inRange: 4, over: 1 })
   })
 })

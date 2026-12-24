@@ -409,7 +409,9 @@ jump to each. The training-day grid and the folded sections of the earlier versi
 - [x] **Training days** (`progress/TrainingDays.jsx`): this week large, past weeks as rows, each
       day in the color of its workout. A full week is six days, wherever the rest day falls.
 - [x] **Muscles this week** (`progress/MusclesThisWeek.jsx`): all twelve, by push, pull, legs and
-      core, against the low end of their range. The four-week table is one tap away, and no longer
+      core, against their weekly range, with the sets left to reach it or how far over. The usual
+      range is now 12–20, the one the research supports for trained lifters, up from 10–20.
+      Front delts (6–16) and core (4–12) keep their own, which are judgements. The four-week table is one tap away, and no longer
       marks the week in progress as low.
 - [x] **Progress**: strength, then the lifts, ranked by gain or by what goes up next.
 - [x] **Body**: every measurement and weigh-in listed without opening anything.

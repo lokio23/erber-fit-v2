@@ -66,10 +66,11 @@ describe('the Progress tab\'s muscle list', () => {
 })
 
 describe('what counts as enough', () => {
-  it('uses 10 to 20 sets a week for most muscles', () => {
-    expect(bandFor('Side Delts')).toEqual({ min: 10, high: 20 })
+  it('uses 12 to 20 sets a week for most muscles', () => {
+    expect(bandFor('Side Delts')).toEqual({ min: 12, high: 20 })
     expect(zoneOf('Side Delts', 5.5)).toBe('below')
-    expect(zoneOf('Side Delts', 10)).toBe('effective')
+    expect(zoneOf('Side Delts', 11.5)).toBe('below')
+    expect(zoneOf('Side Delts', 12)).toBe('effective')
     expect(zoneOf('Chest', 21.5)).toBe('diminishing')
     expect(zoneOf('Chest', 0)).toBe('none')
   })
