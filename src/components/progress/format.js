@@ -4,6 +4,10 @@
 export const shortDate = (dateStr) =>
   new Date(dateStr + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 
+// "Tue, Nov 24, 2026": for a point picked off a chart, which can be from any year.
+export const fullDate = (dateStr) =>
+  new Date(dateStr + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
+
 // 0.118 -> "+12%". A true minus sign, and no "+0%": a change that rounds to nothing
 // still shows its direction's nearest whole percent.
 export function pct(change) {

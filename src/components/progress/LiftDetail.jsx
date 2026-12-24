@@ -4,7 +4,9 @@ import { displayWeight, findPR, getTodayStr } from '../../utils/calculations'
 import { recommend, exerciseHistory, describe, engineOptions } from '../../utils/progression'
 import { liftPoints, comparable } from '../../utils/progress'
 import { ACCENT, linePoints } from './Sparkline'
-import { pct, toneOf, shortDate } from './format'
+import TapChart from './TapChart'
+import { peakIndex } from './pick'
+import { pct, toneOf, shortDate, fullDate } from './format'
 import { niceScale } from './scale'
 
 const fmt = (n) => String(Math.round(n * 10) / 10)
@@ -64,6 +66,8 @@ export default function LiftDetail({ lift, start, sessions, program, settings, o
   const series = points.map(p => ({
     date: p.date,
     value: shown === 'weight' ? displayWeight(p.weight, unit) : shown === 'reps' ? p.topReps : Math.round(displayWeight(p.score, unit)),
+    // What a tap on the point says under its date.
+    lines: [setText(p), ...(shown === 'score' ? [`Est. max ${Math.round(displayWeight(p.score, unit))} ${unit}`] : [])],
   }))
   const tone = toneOf(lift)
 
@@ -160,6 +164,7 @@ const GRID = '#565c62'
 const LABEL = '#a3a8ae'
 
 function HistoryChart({ series, unit, name, whole }) {
+  const [picked, setPicked] = useState(null)
   if (series.length < 2) {
     return <p className="text-xs font-mono text-muted text-center py-8">{series.length === 1 ? 'One session so far. The line starts with the second.' : 'Nothing logged yet.'}</p>
   }
@@ -167,7 +172,7 @@ function HistoryChart({ series, unit, name, whole }) {
   const H = 140
   const PAD = 10
   const values = series.map(s => s.value)
-  const [min, max] = [Math.min(...values), Math.max(...values)]
+  const peak = peakIndex(values)
   const { ticks, domain } = niceScale(values, { whole })
   const labels = ticks.map(fmt)
   // Room for the longest label at 9 units of mono type, and a gap before the lines start.
@@ -180,10 +185,16 @@ function HistoryChart({ series, unit, name, whole }) {
   return (
     <div>
       <div className="flex justify-between text-[12px] font-mono text-muted mb-1">
-        <span>{fmt(min)}{min === max ? '' : ` – ${fmt(max)}`} {unit}</span>
-        <span className="text-text">{fmt(values[values.length - 1])} {unit}</span>
+        <button onClick={() => setPicked(p => (p === peak ? null : peak))} aria-pressed={picked === peak} className="-my-2 py-2 text-accent active:opacity-70">
+          Peak {fmt(values[peak])} {unit} · {shortDate(series[peak].date)}
+        </button>
+        <span className="text-text">Last {fmt(values[values.length - 1])} {unit}</span>
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label={`${name}: ${fmt(values[0])} to ${fmt(values[values.length - 1])} ${unit} over ${series.length} sessions`}>
+      <TapChart
+        points={pts} width={W} height={H} selected={picked} onSelect={setPicked} label={`${name} history`}
+        describe={(i) => ({ title: fullDate(series[i].date), lines: series[i].lines })}
+      >
+      <svg viewBox={`0 0 ${W} ${H}`} className="block w-full h-auto" role="img" aria-label={`${name}: ${fmt(values[0])} to ${fmt(values[values.length - 1])} ${unit} over ${series.length} sessions`}>
         {ticks.map((t, i) => (
           <g key={t}>
             <line x1={gutter} x2={W - 2} y1={yOf(t)} y2={yOf(t)} stroke={GRID} strokeWidth="1" strokeDasharray="1 4" strokeLinecap="round" />
@@ -195,6 +206,7 @@ function HistoryChart({ series, unit, name, whole }) {
         {series.length <= 24 && pts.slice(0, -1).map(([x, y], i) => <circle key={i} cx={x} cy={y} r="2.2" fill="#111315" stroke={ACCENT} strokeWidth="1.2" />)}
         <circle cx={last[0]} cy={last[1]} r="4" fill={ACCENT} />
       </svg>
+      </TapChart>
       <div className="flex justify-between text-[12px] font-mono text-muted mt-1" style={{ paddingLeft: `${(gutter / W) * 100}%` }}>
         <span>{shortDate(series[0].date)}</span>
         <span>{series.length} sessions</span>
