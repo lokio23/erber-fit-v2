@@ -5,6 +5,7 @@ import { workoutTone } from '../../data/workoutTone'
 import { calcSetsPerMuscleGroup } from '../../utils/calculations'
 import { musclesThisWeek } from '../../utils/week'
 import MuscleGroupTracker from './MuscleGroupTracker'
+import PerfectWeeks from './PerfectWeeks'
 
 const NOTE = { under: 'text-muted', in: 'text-accent', over: 'text-accent-secondary' }
 
@@ -32,21 +33,18 @@ function MuscleRow({ row, tone }) {
 
 // Every muscle against its weekly range. A muscle short of it is a week that is not over
 // yet, so nothing here is marked low.
-export default function MusclesThisWeek({ sessions }) {
+export default function MusclesThisWeek({ sessions, stats }) {
   const [history, setHistory] = useState(false)
   const week = useMemo(() => musclesThisWeek(calcSetsPerMuscleGroup(sessions, EXERCISE_LIBRARY, 0)), [sessions])
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
+      <PerfectWeeks stats={stats} />
       <div className="bg-card border border-border rounded-xl px-4 py-4">
-        <div className="flex items-baseline justify-between gap-3">
-          <p className="text-2xl font-body font-bold text-text">{week.inRange} of {week.total} <span className="text-sm font-medium text-muted">in range</span></p>
-          {week.over > 0 && <p className="text-sm font-body font-medium text-accent-secondary">{week.over} over</p>}
-        </div>
         {week.groups.map(({ kind, rows }) => {
           const tone = workoutTone(kind === 'Core' ? 'ABS' : kind)
           return (
-            <div key={kind} className="mt-4">
+            <div key={kind} className="mt-4 first:mt-0">
               <p className="text-[13px] font-body font-semibold" style={{ color: tone }}>{kind}</p>
               {rows.map(row => <MuscleRow key={row.muscle} row={row} tone={tone} />)}
             </div>

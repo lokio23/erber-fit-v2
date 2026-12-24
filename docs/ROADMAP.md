@@ -418,6 +418,18 @@ jump to each. The training-day grid and the folded sections of the earlier versi
 
 ---
 
+## Stage 1.18 — Perfect weeks and the gym calendar (December 2026)
+
+- [x] **Perfect week**: every muscle at or past the low end of its range, Monday to Sunday.
+      Going past the top still counts. Scored from the log, so past weeks count too
+      (`perfectWeeks` in `utils/week.js`).
+- [x] **The award** opens the summary of the workout that completes one, with the streak.
+- [x] **Streak and best streak** on the Progress tab, beside the best week so far. A week in
+      progress never ends a streak.
+- [x] **Gym calendar** by month in Training days, in place of the past-week rows.
+
+---
+
 ## Stage 2 — Exercise variety
 
 **Designed in detail in [VARIATION-DESIGN.md](VARIATION-DESIGN.md) — read that first.**
