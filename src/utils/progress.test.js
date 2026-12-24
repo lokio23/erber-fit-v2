@@ -338,6 +338,13 @@ describe('the training-day grid', () => {
     expect(thisWeek.days.map(d => d.future)).toEqual([false, false, false, true, true, true, true])
   })
 
+  it('names the workouts done on a day', () => {
+    const named = [{ ...session('2026-12-14', 'a', [[100, 8]]), workoutName: 'PUSH A' }, { ...session('2026-12-14', 'b', [[50, 8]]), workoutName: 'ABS' }]
+    const [thisWeek] = trainingWeeks(named, '2026-12-16')
+    expect(thisWeek.days[0].names).toEqual(['PUSH A', 'ABS'])
+    expect(thisWeek.days[1]).toMatchObject({ names: [], past: true })
+  })
+
   it('goes back no further than asked', () => {
     const old = [session('2025-01-06', 'a', [[100, 8]]), ...sessions]
     expect(trainingWeeks(old, '2026-12-16', 12)).toHaveLength(12)

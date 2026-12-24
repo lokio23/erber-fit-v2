@@ -12,6 +12,8 @@ import { liftTrends, weeklyVerdict } from '../utils/checkin'
 // The body-fat range being aimed for. Lean enough for clear definition.
 const TARGET_BF = { low: 10, high: 12 }
 
+const RECENT_WEIGH_INS = 5
+
 const TONE = {
   good: { box: 'bg-accent/10 border-accent/20', text: 'text-accent' },
   warn: { box: 'bg-accent-secondary/5 border-accent-secondary/20', text: 'text-accent-secondary/90' },
@@ -66,6 +68,7 @@ export default function BodyTracker() {
   const [weight, setWeight] = useState(String(loggedToday?.weight ?? lastWeight))
   const [openGoal, setOpenGoal] = useState(false)
   const [openTape, setOpenTape] = useState(false)
+  const [allWeighIns, setAllWeighIns] = useState(false)
   const [goalInput, setGoalInput] = useState(body.goalWeight ? String(body.goalWeight) : '')
   const [feet, setFeet] = useState(body.heightIn ? String(Math.floor(body.heightIn / 12)) : '')
   const [inches, setInches] = useState(body.heightIn ? String(Math.round((body.heightIn % 12) * 10) / 10) : '')
@@ -118,10 +121,7 @@ export default function BodyTracker() {
 
   return (
     <div className="bg-card border border-border rounded-xl px-4 py-3.5">
-      <div className="flex items-center justify-between mb-3">
-        <p className="text-[12px] font-mono text-muted uppercase tracking-wider">Body</p>
-        <p className="text-[12px] font-mono text-muted">Leaning out</p>
-      </div>
+      <p className="text-[13px] font-body text-muted mb-3">Leaning out</p>
 
       {/* The week in one line */}
       <div className={`px-3 py-2.5 rounded-lg border ${TONE[verdict.tone].box}`}>
@@ -249,6 +249,46 @@ export default function BodyTracker() {
         </div>
       )}
 
+      {/* Every measurement as it stands, and every weigh-in, without opening anything. */}
+      <div className="mt-3 pt-3 border-t border-border">
+        <div className="flex items-baseline justify-between gap-3">
+          <p className="text-sm font-body font-semibold text-text">Measurements</p>
+          <p className="text-[12px] font-body text-muted">inches, since the time before</p>
+        </div>
+        {TAPE_FIELDS.map(({ key, label, hint }) => {
+          const m = tapeChange(body, key)
+          return (
+            <div key={key} className="flex items-baseline gap-3 py-1.5 border-b border-border/50 last:border-b-0">
+              <span className="flex-1 text-sm font-body text-text">{label}{hint && <span className="text-[12px] text-muted"> {hint}</span>}</span>
+              {m?.change != null && <span className="text-[13px] font-mono text-muted">{m.change > 0 ? '+' : m.change < 0 ? '−' : ''}{fmt(Math.abs(m.change))}</span>}
+              <span className={`w-14 text-right text-sm font-mono ${m ? 'font-semibold text-text' : 'text-muted/60'}`}>{m ? `${fmt(m.value)}"` : '—'}</span>
+            </div>
+          )
+        })}
+      </div>
+
+      {body.weighIns.length > 0 && (
+        <div className="mt-3 pt-3 border-t border-border">
+          <p className="text-sm font-body font-semibold text-text">Weigh-ins</p>
+          {[...body.weighIns].reverse().slice(0, allWeighIns ? undefined : RECENT_WEIGH_INS).map((entry, i, list) => {
+            const before = [...body.weighIns].reverse()[i + 1]
+            const change = before ? Math.round((entry.weight - before.weight) * 10) / 10 : null
+            return (
+              <div key={entry.date} className={`flex items-baseline gap-3 py-1.5 ${i < list.length - 1 ? 'border-b border-border/50' : ''}`}>
+                <span className="flex-1 text-sm font-body text-text">{formatDate(entry.date)}</span>
+                {change != null && <span className="text-[13px] font-mono text-muted">{change > 0 ? '+' : change < 0 ? '−' : ''}{fmt(Math.abs(change))}</span>}
+                <span className="w-16 text-right text-sm font-mono font-semibold text-text">{fmt(entry.weight)}</span>
+              </div>
+            )
+          })}
+          {body.weighIns.length > RECENT_WEIGH_INS && (
+            <button onClick={() => setAllWeighIns(a => !a)} className="w-full mt-1 py-2 text-[13px] font-body text-muted active:opacity-70">
+              {allWeighIns ? 'Show fewer' : `Show all ${body.weighIns.length}`}
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Goal */}
       <Section title="Goal" summary={goalSummary} open={openGoal} onToggle={() => setOpenGoal(o => !o)}>
         <div className="grid grid-cols-3 gap-2">
@@ -278,7 +318,7 @@ export default function BodyTracker() {
       </Section>
 
       {/* Tape */}
-      <Section title="Tape measure" summary={tapeSummary} open={openTape} onToggle={() => setOpenTape(o => !o)}>
+      <Section title="Add measurements" summary={tapeSummary} open={openTape} onToggle={() => setOpenTape(o => !o)}>
         <div className="grid grid-cols-5 gap-1.5">
           {TAPE_FIELDS.map(({ key, label }) => {
             const last = tapeChange(body, key)

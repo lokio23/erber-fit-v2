@@ -1,27 +1,30 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { TrendingUp, ChevronDown, ChevronRight, Search, X } from 'lucide-react'
+import { TrendingUp, ChevronRight, Search, X } from 'lucide-react'
 import { useWorkout } from '../WorkoutContext'
 import NextWeights from './NextWeights'
 import BodyTracker from './BodyTracker'
 import LiftDetail from './progress/LiftDetail'
-import MuscleGroupTracker from './progress/MuscleGroupTracker'
-import Sparkline, { ACCENT, linePoints } from './progress/Sparkline'
+import MusclesThisWeek from './progress/MusclesThisWeek'
+import TrainingDays from './progress/TrainingDays'
+import Sparkline, { linePoints } from './progress/Sparkline'
 import { pct, toneOf, toneOfChange, shortDate } from './progress/format'
 import { EXERCISE_LIBRARY } from '../data/workouts'
-import { calcStreak, displayWeight, getTodayStr } from '../utils/calculations'
-import { withDefaults, currentWeight, goalProgress } from '../utils/body'
-import { buildProgress, periodStart, rankLifts, trainingWeeks, GROUPS } from '../utils/progress'
+import { displayWeight, getTodayStr } from '../utils/calculations'
+import { buildProgress, periodStart, rankLifts, GROUPS } from '../utils/progress'
 
-// The Progress tab answers one question first — am I getting stronger? — with one
-// number and one line, then shows where that came from: by push, pull and legs, by
-// how often training happened, and lift by lift. Weigh-ins, next weights and muscle
-// sets are still here, folded, because they are for planning rather than for looking
-// back. The arithmetic is in utils/progress.js.
+// The Progress tab in four parts, in the order they were asked for: the days trained,
+// the muscles this week has reached, whether the lifts are getting stronger, and the
+// body. The week comes first because it is the part that can still be changed today.
+// The arithmetic is in utils/week.js, utils/progress.js and utils/body.js.
+
+const SECTIONS = [['days', 'Days'], ['muscles', 'Muscles'], ['strength', 'Lifts'], ['body', 'Body']]
+const jump = (id) => document.getElementById(id)?.scrollIntoView()
 
 const COLLAPSED_ROWS = 10
 const fmt = (n) => String(Math.round(n * 10) / 10)
 
-export default function ProgressCharts() {
+// `jumpTo` opens the tab at one of its parts, for the weigh-in reminder on Today.
+export default function ProgressCharts({ jumpTo = null }) {
   const { sessions, program, settings } = useWorkout()
   const today = getTodayStr()
   const [period, setPeriod] = useState('run')
@@ -29,14 +32,14 @@ export default function ProgressCharts() {
   // The list's filters live here so they survive a trip to a lift's page and back.
   const [list, setList] = useState({ group: 'All', sort: 'gain', query: '', includeRetired: false, expanded: false })
   const listScroll = useRef(0)
-  const [open, setOpen] = useState({})
-  const toggle = (key) => setOpen(o => ({ ...o, [key]: !o[key] }))
+  const [liftView, setLiftView] = useState('gained')
 
   // A lift's page opens at its top; coming back returns to the row that was tapped.
   const openLift = (id) => { listScroll.current = window.scrollY; setSelected(id) }
   useLayoutEffect(() => {
     window.scrollTo(0, selected ? 0 : listScroll.current)
   }, [selected])
+  useLayoutEffect(() => { if (jumpTo) jump(jumpTo) }, [jumpTo])
 
   const runStart = useMemo(() => periodStart(sessions, 'run', today), [sessions, today])
   const progress = useMemo(
@@ -84,72 +87,53 @@ export default function ProgressCharts() {
     ['all', 'All time'],
   ]
 
+  const pill = (active) => `px-3 py-1.5 rounded-full text-[13px] font-body border transition-colors active:opacity-70 ${active ? 'bg-accent/10 border-accent/35 text-accent' : 'border-border text-muted'}`
+
   return (
     <div className="pb-6">
-      <div className="px-5 pt-4 pb-3">
-        <h2 className="font-display text-2xl tracking-wider text-text">PROGRESS</h2>
-        <div className="flex gap-1.5 mt-2.5" role="group" aria-label="Period">
-          {periods.map(([key, label]) => (
-            <button
-              key={key}
-              onClick={() => setPeriod(key)}
-              aria-pressed={period === key}
-              className={`px-3 py-1.5 rounded-full text-[13px] font-mono border transition-colors active:opacity-70 ${period === key ? 'bg-accent/10 border-accent/35 text-accent' : 'border-border text-muted'}`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
+      <nav className="flex gap-1.5 px-4 pt-4" aria-label="Sections">
+        {SECTIONS.map(([id, label]) => (
+          <button key={id} onClick={() => jump(id)} className="flex-1 py-2 rounded-full border border-border bg-card text-[13px] font-body text-text active:opacity-70">{label}</button>
+        ))}
+      </nav>
 
       <div className="px-4 space-y-3">
+        <Heading id="days" title="TRAINING DAYS" />
+        <TrainingDays sessions={sessions} program={program} today={today} />
+
+        <Heading id="muscles" title="MUSCLES THIS WEEK" />
+        <MusclesThisWeek sessions={sessions} />
+
+        <Heading id="strength" title="PROGRESS">
+          <div className="flex gap-1.5 mt-2" role="group" aria-label="Period">
+            {periods.map(([key, label]) => (
+              <button key={key} onClick={() => setPeriod(key)} aria-pressed={period === key} className={pill(period === key)}>{label}</button>
+            ))}
+          </div>
+        </Heading>
         <StrengthHero progress={progress} />
         <GroupSplit groups={progress.groups} />
-        <TrainingGrid sessions={sessions} today={today} start={progress.start} />
-        <LiftRanking lifts={progress.lifts} unit={settings.unit} view={list} setView={setList} onSelect={openLift} />
+        {/* The same lifts asked two questions: which have gained, and which go up next. */}
+        <div className="grid grid-cols-2 gap-1.5 pt-2" role="group" aria-label="Lifts">
+          <button onClick={() => setLiftView('gained')} aria-pressed={liftView === 'gained'} className={pill(liftView === 'gained')}>Every lift</button>
+          <button onClick={() => setLiftView('next')} aria-pressed={liftView === 'next'} className={pill(liftView === 'next')}>Next to go up</button>
+        </div>
+        {liftView === 'gained'
+          ? <LiftRanking lifts={progress.lifts} unit={settings.unit} view={list} setView={setList} onSelect={openLift} />
+          : <NextWeights />}
 
-        <Fold title="Body" summary={bodySummary(settings, today)} open={open.body} onToggle={() => toggle('body')}>
-          <BodyTracker />
-        </Fold>
-        <Fold title="Next weights" summary="What to load next session" open={open.next} onToggle={() => toggle('next')}>
-          <NextWeights />
-        </Fold>
-        <Fold title="Muscle sets" summary="Sets per muscle, last 4 weeks" open={open.muscles} onToggle={() => toggle('muscles')}>
-          <MuscleGroupTracker sessions={sessions} />
-        </Fold>
+        <Heading id="body" title="BODY" />
+        <BodyTracker />
       </div>
     </div>
   )
 }
 
-// Bodyweight is kept in pounds, the same as the weigh-in card shows it.
-function bodySummary(settings, today) {
-  const body = withDefaults(settings.body)
-  const now = currentWeight(body, today)
-  if (!now) return 'Log a weigh-in'
-  const goal = goalProgress(body, today)
-  const weight = `${now.weight.toFixed(1)} lb`
-  if (!goal) return weight
-  return goal.reached ? `${weight} · goal reached` : `${weight} · ${goal.toGo.toFixed(1)} to goal`
-}
-
-// A section that is one line until it is opened. The line carries the one figure worth
-// seeing without opening it.
-function Fold({ title, summary, open, onToggle, children }) {
+function Heading({ id, title, children }) {
   return (
-    <div>
-      <button
-        onClick={onToggle}
-        aria-expanded={!!open}
-        className="w-full flex items-center justify-between gap-3 bg-card border border-border rounded-xl px-4 py-3.5 text-left active:opacity-70"
-      >
-        <span className="text-[12px] font-mono text-muted uppercase tracking-wider shrink-0">{title}</span>
-        <span className="flex items-center gap-2 min-w-0">
-          <span className="text-[13px] font-mono text-text/80 truncate">{summary}</span>
-          <ChevronDown size={14} className={`text-muted shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
-        </span>
-      </button>
-      {open && <div className="mt-2">{children}</div>}
+    <div id={id} className="px-1 pt-6 scroll-mt-14">
+      <h2 className="font-display text-2xl tracking-wider text-text">{title}</h2>
+      {children}
     </div>
   )
 }
@@ -227,45 +211,6 @@ function GroupSplit({ groups }) {
           </div>
         )
       })}
-    </div>
-  )
-}
-
-function TrainingGrid({ sessions, today, start }) {
-  const weeks = useMemo(() => trainingWeeks(sessions, today), [sessions, today])
-  const streak = calcStreak(sessions)
-  if (weeks.length === 0) return null
-  const month = (dateStr) => new Date(dateStr + 'T12:00:00').toLocaleDateString('en-US', { month: 'short' })
-  const marks = weeks.length > 8
-    ? [weeks[0], weeks[Math.floor((weeks.length - 1) / 2)], weeks[weeks.length - 1]]
-    : [weeks[0], weeks[weeks.length - 1]]
-  const total = weeks.reduce((n, w) => n + w.days.filter(d => d.trained && d.date >= start).length, 0)
-
-  return (
-    <div className="bg-card border border-border rounded-xl px-4 py-3.5">
-      <div className="flex items-baseline justify-between gap-3">
-        <p className="text-[12px] font-mono text-muted uppercase tracking-wider">Training days</p>
-        <p className="text-[12px] font-mono text-accent">
-          {streak > 0 ? `${streak} week${streak === 1 ? '' : 's'} running at 3+` : `${total} since ${shortDate(start)}`}
-        </p>
-      </div>
-      <div
-        className="grid gap-[2px] mt-3"
-        style={{ gridTemplateRows: 'repeat(7, 1fr)', gridAutoFlow: 'column', gridAutoColumns: '1fr' }}
-        role="img"
-        aria-label={`${total} training days since ${shortDate(start)}`}
-      >
-        {weeks.flatMap(w => w.days.map(d => (
-          <div
-            key={d.date}
-            className="aspect-square rounded-[2px]"
-            style={{ background: d.trained ? ACCENT : '#30353a', opacity: d.future ? 0.35 : d.trained && d.date < start ? 0.4 : 1 }}
-          />
-        )))}
-      </div>
-      <div className="flex justify-between text-[12px] font-mono text-muted mt-1.5">
-        {marks.map(w => <span key={w.week}>{month(w.week)}</span>)}
-      </div>
     </div>
   )
 }
