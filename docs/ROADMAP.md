@@ -438,6 +438,15 @@ jump to each. The training-day grid and the folded sections of the earlier versi
 
 ---
 
+## Stage 1.20 — Dumbbells for the upper-body bars (December 2026)
+
+- [x] **Bench, both EZ bar curls and the skullcrusher become dumbbell lifts**, for the same
+      shoulder imbalance as Stage 1.13. The barbell row and the leg lifts stay. Revision 16 in
+      [`PROGRAM-AUDIT.md`](PROGRAM-AUDIT.md).
+- [ ] Still no baseline photos to judge the gap against.
+
+---
+
 ## Stage 2 — Exercise variety
 
 **Designed in detail in [VARIATION-DESIGN.md](VARIATION-DESIGN.md) — read that first.**
@@ -632,7 +641,7 @@ Kept short deliberately; the point is that the list above is the live one.
 ## Where the evidence lives
 
 - [`docs/PROGRAM-AUDIT.md`](PROGRAM-AUDIT.md) — the audit, and the consolidated change list.
-  Revision 7 at the end is the current state.
+  Revision 16 at the end is the current state.
 - `reports/` — two synthesised evidence reviews written November 2026. Revision 7 and the
   header comment in `src/utils/progression.js` both cite these by path.
 - `research_notes/` — the per-question notes behind those reports, each with Takeaway,

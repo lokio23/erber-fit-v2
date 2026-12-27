@@ -96,7 +96,12 @@ describe('swapInSession — a swap for today', () => {
 })
 
 describe('swapInProgram — replacing a lift for good', () => {
-  const program = () => ({ ...structuredClone(DEFAULT_PROGRAM), _version: 7 })
+  // PUSH A opening with the barbell bench, as it did before revision 16.
+  const program = () => {
+    const p = { ...structuredClone(DEFAULT_PROGRAM), _version: 7 }
+    p.friday.exercises[0] = { id: 'bench_press', name: 'Barbell Bench Press', sets: 4, repsMin: 6, repsMax: 8, restSeconds: 180, isBuiltIn: true, isCompound: true }
+    return p
+  }
   const ids = (day) => day.exercises.map(e => e.id)
 
   it('replaces the lift in its slot, keeping sets, reps and rest', () => {
@@ -111,13 +116,13 @@ describe('swapInProgram — replacing a lift for good', () => {
   })
 
   it('records a tombstone so a migration does not bring the old lift back', () => {
-    expect(swapInProgram(program(), 'friday', 'bench_press', lib('flat_db_press')).friday.removedIds).toEqual(['bench_press'])
+    expect(swapInProgram(program(), 'friday', 'incline_db_press', lib('machine_chest_press')).friday.removedIds).toEqual(['incline_db_press'])
   })
 
   it('clears a tombstone for the lift being swapped in', () => {
     const p = program()
-    p.friday.removedIds = ['flat_db_press']
-    expect(swapInProgram(p, 'friday', 'bench_press', lib('flat_db_press')).friday.removedIds).toEqual(['bench_press'])
+    p.friday.removedIds = ['machine_chest_press']
+    expect(swapInProgram(p, 'friday', 'incline_db_press', lib('machine_chest_press')).friday.removedIds).toEqual(['incline_db_press'])
   })
 
   it('touches no other day and does not mutate its input', () => {

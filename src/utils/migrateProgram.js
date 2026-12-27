@@ -3,7 +3,7 @@ import { DEFAULT_PROGRAM, EXERCISE_LIBRARY } from '../data/workouts'
 // 8 is skipped on purpose. Revision 8 in docs/PROGRAM-AUDIT.md changed how the log is
 // read and left the program alone, so there was nothing to migrate; skipping it keeps
 // the numbers here and in that document the same.
-export const PROGRAM_VERSION = 15
+export const PROGRAM_VERSION = 16
 
 // The default program, stamped as current. Anything that hands out a fresh program
 // must use this rather than DEFAULT_PROGRAM itself. An unstamped program reads as
@@ -238,7 +238,7 @@ const REVISION_14_SWAPS = {
 }
 
 // Gives a lift's slot to another, in `next`. Both new lifts are also new defaults, so
-// the default merge has already put them on the day, at its end. That copy is taken
+// the default merge has already put them on the day. That copy is taken
 // out and the lift goes where the old one was. Two cases are left alone:
 //
 //   - The user already had the new lift on that day: it stays where they put it, and
@@ -248,7 +248,10 @@ const REVISION_14_SWAPS = {
 function swapSlots(stored, next, spec) {
   for (const [dayKey, pairs] of Object.entries(spec)) {
     if (!next[dayKey]) continue
-    const had = (stored[dayKey]?.exercises || []).map(e => e.id)
+    // Had it, and still has it: an earlier revision in this same pass may have taken it
+    // off (11 removes the PULL A hammer curl, which 16 then brings back in another slot).
+    const still = new Set((next[dayKey].exercises || []).map(e => e.id))
+    const had = (stored[dayKey]?.exercises || []).map(e => e.id).filter(id => still.has(id))
     for (const [fromId, toId] of pairs) {
       const day = next[dayKey]
       const exercises = day.exercises || []
@@ -290,6 +293,29 @@ const REVISION_15 = {
   sunday: { remove: ['leg_press'] },
   wednesday: { remove: ['leg_press'] },
   tuesday: { remove: ['cable_pullover'] },
+}
+
+// v16 — the rest of the upper-body bars. See docs/PROGRAM-AUDIT.md, Revision 16.
+//
+// Revision 14 left the bench as the one barbell press. It goes too, with the EZ bar
+// lifts, so that no press, curl or triceps extension shares a bar between the arms. The
+// barbell row stays, by choice, and so do the leg lifts.
+const REVISION_16_SWAPS = {
+  friday: [['bench_press', 'flat_db_press']],
+  saturday: [['ez_bar_curl', 'hammer_curl']],
+  monday: [['ez_bar_skullcrusher', 'db_skullcrusher']],
+  tuesday: [['ez_bar_curl', 'incline_db_curl']],
+}
+
+// Heavy dumbbells are harder to get into place and to bail out of than a bar in a rack,
+// so the bench's 6-8 becomes 8-10. A range the user had chosen is left alone.
+function easeDumbbellBench(day) {
+  return {
+    ...day,
+    exercises: day.exercises.map(e => (
+      e.id === 'flat_db_press' && e.repsMin === 6 && e.repsMax === 8 ? { ...e, repsMin: 8, repsMax: 10 } : e
+    )),
+  }
 }
 
 // Library entries carry muscleGroups for the picker; program entries don't.
@@ -358,7 +384,9 @@ function mergeDefaults(existing, defaultExercises, removedIds) {
   defaultExercises.forEach((ex, defaultIndex) => {
     if (result.some(e => e.id === ex.id) || removedIds.includes(ex.id)) return
     const precedingIds = defaultExercises.slice(0, defaultIndex).map(e => e.id)
-    let insertAt = result.length
+    // The day's opening lift goes first. At the end, it would pull every default placed
+    // after it down there too.
+    let insertAt = defaultIndex === 0 ? 0 : result.length
     for (let i = result.length - 1; i >= 0; i--) {
       if (precedingIds.includes(result[i].id)) {
         insertAt = i + 1
@@ -445,6 +473,11 @@ export function migrateProgram(prog) {
     for (const [dayKey, spec] of Object.entries(REVISION_15)) {
       if (next[dayKey]) next[dayKey] = applyRevision(next[dayKey], spec)
     }
+  }
+
+  if (from < 16) {
+    swapSlots(prog, next, REVISION_16_SWAPS)
+    if (next.friday) next.friday = easeDumbbellBench(next.friday)
   }
 
   next._version = PROGRAM_VERSION

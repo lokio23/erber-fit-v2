@@ -153,6 +153,13 @@ const FORM_GUIDES = {
     mistakes: 'Elbows flaring wide (reduces long head stretch and stresses elbow joint). Moving upper arms \u2014 letting them drift back increases shoulder involvement and decreases tricep isolation.',
     injuryWatch: 'Elbow pain is common. If pain occurs: reduce weight, check elbow width (keep shoulder width), and consider switching to dumbbells which allow neutral grip.',
   },
+  db_skullcrusher: {
+    name: 'Dumbbell Skullcrusher',
+    setup: 'Lie on a flat bench with a dumbbell in each hand, palms facing each other. Arms vertical, elbows shoulder width and pointed at the ceiling.',
+    execution: 'Bend only at the elbows and lower the dumbbells beside your head, both arms together. Upper arms stay fixed. Extend back to start.',
+    mistakes: 'Elbows flaring wide. Upper arms drifting, which brings the shoulders in. One arm moving ahead of the other. Going too heavy to control the dumbbells near your head.',
+    injuryWatch: 'Elbow pain is common. If it occurs, reduce the weight, slow the lowering, or use the cable pushdown instead. Stop a rep short when alone: a failed rep comes down beside your face.',
+  },
   cable_pushdown: {
     name: 'Cable Pushdown',
     setup: 'Cable at top position, rope or bar attachment. Stand close to stack, elbows at sides and slightly in front of body.',
