@@ -851,3 +851,33 @@ closes the left–right gap under the same-for-both-sides rule of Revision 14.
 
 The default program has no leg press, so there only the pullover goes. The count was made on
 the copy of the program in the offline test build, not read from the phone.
+
+## Revision 16 — the upper-body bars become dumbbells, December 2026
+
+Program version 16. Four lifts change implement; no set count, rest or order changes, and one
+rep range does.
+
+On 2026-12-26 the bench was done with dumbbells for the day and the right front delt, the
+smaller one, was felt working more. That is encouraging and not evidence of growth. The
+reasoning is Revision 14's, carried to the lifts it left on a shared bar.
+
+| Day | Change | Why |
+|---|---|---|
+| PUSH A | Barbell Bench Press → Flat Dumbbell Press, 4 × 8–10 (was 6–8) | The last press where both arms shared a bar. Chest and front-delt activity match the barbell at about 17% less load (Saeterbakken 2011). Reps go up because heavy dumbbells are harder to get into place and to bail out of [⚠ judgement] |
+| PULL A | EZ Bar Curl → Hammer Curl, still 4 × 10–12 | Each arm lifts its own weight. As used only: the default PULL A has no EZ bar curl |
+| PUSH B | EZ Bar Skullcrusher → Dumbbell Skullcrusher, still 3 × 10–12 | Same. A new lift in the library |
+| PULL B | EZ Bar Curl → Incline Dumbbell Curl, still 3 × 10–12 | Same |
+
+Kept: the Barbell Bent-Over Row, by choice, and the squat, Romanian deadlift and hip thrust,
+which do not train the front delt and which dumbbells would limit.
+
+The cost: barbell bench strength will drift, since strength follows the style trained
+(Kassiano 2025). As with Revision 14, identical work on both sides stops a shared bar feeding
+the gap and is not expected to close it by itself [⚠ inference]. Still no baseline photos.
+
+How it is applied: as in Revision 14, each slot is handed over where it stands with its sets,
+reps and rest. The bench's 6–8 becomes 8–10 only where it was still 6–8, and a bench already
+swapped for good gets the same change. A day the old lift was deleted from gets nothing.
+
+One lift, two rep targets (see Revision 8): the Flat Dumbbell Press is 8–10 on PUSH A and 8–12
+where it is also on PUSH B; the Hammer Curl is 10–12 on PULL A and 12–15 on PULL B.

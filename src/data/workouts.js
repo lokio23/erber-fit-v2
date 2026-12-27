@@ -35,12 +35,12 @@ export const DEFAULT_PROGRAM = {
     muscleGroups: ['Chest', 'Shoulders', 'Triceps'],
     warmupExercises: PUSH_WARMUPS,
     exercises: [
-      // Separate weights for each arm on every press but the bench: Revision 14 in docs/PROGRAM-AUDIT.md.
+      // Separate weights for each arm on every press and arm lift: Revisions 14 and 16 in docs/PROGRAM-AUDIT.md.
       { id: 'incline_db_press', name: 'Incline Dumbbell Press', sets: 4, repsMin: 8, repsMax: 10, restSeconds: 120, isBuiltIn: true, isCompound: true },
       { id: 'cable_crossover', name: 'Cable Crossover / Pec Fly', sets: 3, repsMin: 12, repsMax: 15, restSeconds: 90, isBuiltIn: true, isCompound: false },
       { id: 'db_lateral_raise_drop', name: 'DB Lateral Raise drop set', sets: 2, repsMin: 15, repsMax: 25, restSeconds: 90, isBuiltIn: true, isCompound: false },
       { id: 'seated_db_shoulder_press', name: 'Seated DB Shoulder Press', sets: 3, repsMin: 10, repsMax: 12, restSeconds: 120, isBuiltIn: true, isCompound: true },
-      { id: 'ez_bar_skullcrusher', name: 'EZ Bar Skullcrusher', sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90, isBuiltIn: true, isCompound: false },
+      { id: 'db_skullcrusher', name: 'Dumbbell Skullcrusher', sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90, isBuiltIn: true, isCompound: false },
       { id: 'cable_pushdown', name: 'Cable Pushdown', sets: 3, repsMin: 15, repsMax: 20, restSeconds: 90, isBuiltIn: true, isCompound: false },
       // Calves on the push days too: see Revision 10 in docs/PROGRAM-AUDIT.md.
       { id: 'standing_calf_raise', name: 'Standing Calf Raise', sets: 3, repsMin: 10, repsMax: 15, restSeconds: 90, isBuiltIn: true, isCompound: false },
@@ -59,7 +59,7 @@ export const DEFAULT_PROGRAM = {
       { id: 'reverse_pec_deck', name: 'Reverse Pec Deck', sets: 3, repsMin: 15, repsMax: 20, restSeconds: 90, isBuiltIn: true, isCompound: false },
       // Side delts on the pull days, where pulling leaves them fresh: Revision 11 in docs/PROGRAM-AUDIT.md.
       { id: 'cable_lateral_raise', name: 'Cable Lateral Raise', sets: 3, repsMin: 15, repsMax: 20, restSeconds: 90, isBuiltIn: true, isCompound: false },
-      { id: 'ez_bar_curl', name: 'EZ Bar Curl', sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90, isBuiltIn: true, isCompound: false },
+      { id: 'incline_db_curl', name: 'Incline Dumbbell Curl', sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90, isBuiltIn: true, isCompound: false },
       { id: 'single_arm_cable_curl', name: 'Single-Arm Cable Curl', sets: 2, repsMin: 12, repsMax: 15, restSeconds: 90, isBuiltIn: true, isCompound: false },
       { id: 'cable_crunch', name: 'Cable Crunch', sets: 3, repsMin: 12, repsMax: 15, restSeconds: 90, isBuiltIn: true, isCompound: false, isCore: true },
     ],
@@ -92,7 +92,7 @@ export const DEFAULT_PROGRAM = {
     muscleGroups: ['Chest', 'Shoulders', 'Triceps'],
     warmupExercises: PUSH_WARMUPS,
     exercises: [
-      { id: 'bench_press', name: 'Barbell Bench Press', sets: 4, repsMin: 6, repsMax: 8, restSeconds: 180, isBuiltIn: true, isCompound: true },
+      { id: 'flat_db_press', name: 'Flat Dumbbell Press', sets: 4, repsMin: 8, repsMax: 10, restSeconds: 180, isBuiltIn: true, isCompound: true },
       { id: 'incline_db_press', name: 'Incline Dumbbell Press', sets: 3, repsMin: 8, repsMax: 10, restSeconds: 120, isBuiltIn: true, isCompound: true },
       { id: 'seated_db_shoulder_press', name: 'Seated DB Shoulder Press', sets: 3, repsMin: 8, repsMax: 10, restSeconds: 120, isBuiltIn: true, isCompound: true },
       { id: 'cable_lateral_raise', name: 'Cable Lateral Raise', sets: 3, repsMin: 15, repsMax: 20, restSeconds: 90, isBuiltIn: true, isCompound: false },
@@ -214,6 +214,7 @@ export const EXERCISE_LIBRARY = [
   { id: 'overhead_cable_tricep_ext', name: 'Overhead Cable Tricep Extension', sets: 3, repsMin: 12, repsMax: 15, restSeconds: 90, isBuiltIn: true, isCompound: false, muscleGroups: ['Triceps'], pattern: 'elbow_extension', primary: ['Triceps'], secondary: [], lengthPosition: 'lengthened', equipment: 'cable', technicalDemand: 'low' },
   { id: 'cable_pushdown', name: 'Cable Pushdown', sets: 3, repsMin: 15, repsMax: 20, restSeconds: 60, isBuiltIn: true, isCompound: false, muscleGroups: ['Triceps'], pattern: 'elbow_extension', primary: ['Triceps'], secondary: [], lengthPosition: 'shortened', equipment: 'cable', technicalDemand: 'low' },
   { id: 'ez_bar_skullcrusher', name: 'EZ Bar Skullcrusher', sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90, isBuiltIn: true, isCompound: false, muscleGroups: ['Triceps'], pattern: 'elbow_extension', primary: ['Triceps'], secondary: [], lengthPosition: 'mid', equipment: 'barbell', technicalDemand: 'medium' },
+  { id: 'db_skullcrusher', name: 'Dumbbell Skullcrusher', sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90, isBuiltIn: true, isCompound: false, muscleGroups: ['Triceps'], pattern: 'elbow_extension', primary: ['Triceps'], secondary: [], lengthPosition: 'mid', equipment: 'dumbbell', technicalDemand: 'medium' },
   { id: 'tricep_kickback', name: 'Tricep Kickback (DB or Cable)', sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60, isBuiltIn: true, isCompound: false, muscleGroups: ['Triceps'], pattern: 'elbow_extension', primary: ['Triceps'], secondary: [], lengthPosition: 'shortened', equipment: 'dumbbell', technicalDemand: 'low' },
   { id: 'diamond_pushup', name: 'Diamond Push-Up', sets: 3, repsMin: 10, repsMax: 15, restSeconds: 60, isBuiltIn: true, isCompound: true, muscleGroups: ['Triceps', 'Chest'], pattern: 'horizontal_press', primary: ['Triceps'], secondary: ['Chest', 'Front Delts'], lengthPosition: 'mid', equipment: 'bodyweight', technicalDemand: 'medium' },
   { id: 'tricep_dip', name: 'Tricep Dip (bench)', sets: 3, repsMin: 12, repsMax: 15, restSeconds: 60, isBuiltIn: true, isCompound: true, muscleGroups: ['Triceps'], pattern: 'dip', primary: ['Triceps'], secondary: ['Chest'], lengthPosition: 'mid', equipment: 'bodyweight', technicalDemand: 'medium' },

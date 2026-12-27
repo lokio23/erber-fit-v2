@@ -30,10 +30,10 @@ describe('the reminder to match both sides', () => {
     for (const warmup of DEFAULT_PROGRAM.friday.warmupExercises) expect(getCues(warmup), warmup.id).toEqual([])
   })
 
-  it('is on every press in the default program except the bench', () => {
+  it('is on every press in the default program', () => {
     const presses = ['friday', 'monday'].flatMap(day => DEFAULT_PROGRAM[day].exercises)
       .filter(e => ['horizontal_press', 'incline_press', 'vertical_press'].includes(lib(e.id)?.pattern))
-    expect(presses.filter(e => !sidesAreSeparate(e)).map(e => e.id)).toEqual(['bench_press'])
+    expect(presses.filter(e => !sidesAreSeparate(e)).map(e => e.id)).toEqual([])
   })
 })
 
