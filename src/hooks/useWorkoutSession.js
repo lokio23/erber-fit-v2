@@ -5,6 +5,7 @@ import { getTodayStr } from '../utils/calculations'
 import { migrateProgram, CURRENT_DEFAULT_PROGRAM } from '../utils/migrateProgram'
 import { swapInSession, swapInProgram } from '../utils/swap'
 import { sessionIdFor } from '../utils/rotation'
+import { travelVersionOf } from '../data/travelWorkouts'
 import { applyProgramDay, entryFromProgram, followsProgram, uniqueById } from '../utils/sessionPlan'
 
 const DAY_NAMES = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
@@ -57,14 +58,16 @@ export default function useWorkoutSession() {
     ) || null
   }, [sessions, getDayKey])
 
-  const startSession = useCallback((workoutDayKey) => {
+  // With `travel`, the day's travel lifts take the place of its gym ones. It is saved as
+  // the same workout, so the cycle moves on from it.
+  const startSession = useCallback((workoutDayKey, { travel = false } = {}) => {
     const calendarDayKey = getDayKey()
     const sourceDayKey = workoutDayKey || calendarDayKey
     const todayStr = getTodayStr()
     // One session per workout per day. The id used to come from the calendar day, so a
     // second workout on the same date could not be started at all.
     const id = sessionIdFor(todayStr, sourceDayKey)
-    const workout = program[sourceDayKey]
+    const workout = travel ? travelVersionOf(program[sourceDayKey]) : program[sourceDayKey]
     if (!workout) return
 
     setSessions(prev => {
@@ -75,6 +78,7 @@ export default function useWorkoutSession() {
         dayKey: calendarDayKey,
         workoutKey: sourceDayKey,
         workoutName: workout.name,
+        ...(travel ? { travel: true } : {}),
         warmupExercises: (workout.warmupExercises || []).map(ex => ({ ...entryFromProgram(ex), isWarmup: true })),
         exercises: uniqueById(workout.exercises).map(entryFromProgram),
         startedAt: new Date().toISOString(),
@@ -201,10 +205,12 @@ export default function useWorkoutSession() {
   // `mode` is 'slot' (keep the slot's reps) or 'own' (the substitute's usual reps);
   // `reason` is one of SWAP_REASONS or null. With permanent, the program day is
   // rewritten too.
-  const swapExercise = useCallback((sessionId, oldExerciseId, libExercise, { permanent = false, mode = 'slot', reason = null } = {}) => {
+  const swapExercise = useCallback((sessionId, oldExerciseId, libExercise, { permanent: wantsPermanent = false, mode = 'slot', reason = null } = {}) => {
     // Read these here — the setSessions updater runs after this handler returns.
     const session = sessions.find(s => s.id === sessionId)
     const workoutKey = session?.workoutKey ?? null
+    // A travel lift has no slot in the program to replace.
+    const permanent = wantsPermanent && !session?.travel
     // The lift this slot holds in the program, however many swaps deep the session is.
     const slotId = session?.exercises.find(e => e.exerciseId === oldExerciseId)?.swappedFrom ?? oldExerciseId
 

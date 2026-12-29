@@ -447,6 +447,19 @@ jump to each. The training-day grid and the folded sections of the earlier versi
 
 ---
 
+## Stage 1.21 — Travel workouts (December 2026)
+
+- [x] **"Can't get to the gym?"** on every push, pull and legs day swaps in a travel version: a
+      door strap, a loop band and a backpack (`src/data/travelWorkouts.js`). A and B share one.
+- [x] **It counts as that day of the cycle.** The session keeps its `workoutKey` and carries
+      `travel: true`, so the rotation, the week and the muscle counts need no special case.
+- [x] **Its lifts have their own records** and never touch a gym lift's progression. They are
+      kept out of the gym's swap lists and the program editor (`isTravel` in the library).
+- [ ] The sets and reps are judgement. The evidence is that light loads grow muscle when taken
+      near failure; almost none of it is on trained lifters using only bodyweight.
+
+---
+
 ## Stage 2 — Exercise variety
 
 **Designed in detail in [VARIATION-DESIGN.md](VARIATION-DESIGN.md) — read that first.**

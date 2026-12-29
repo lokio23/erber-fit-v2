@@ -19,6 +19,10 @@ export const CONVENTIONS = {
   added: 'Log ADDED weight only — leave 0 for bodyweight',
   bodyweight: 'Bodyweight — leave the weight at 0',
   seconds: 'Enter seconds in the reps field',
+  // Away from the gym. A bag's weight is a guess, so say how to make the same guess twice.
+  backpack: 'Log what the bag weighs. A liter of water is about 2 lb',
+  strap: 'Leave the weight at 0 — your angle sets how hard it is',
+  band: 'Leave the weight at 0 — use the same band and distance',
   // A carry is both: a weight in each hand, held for time. It was filed under
   // dumbbell_pair, so the card said which dumbbell to log and nothing about the reps
   // field — and the carry was logged as "5" for a month.
@@ -65,6 +69,14 @@ const BY_ID = {
   diamond_pushup: 'bodyweight', inverted_row: 'bodyweight', sissy_squat: 'bodyweight',
   nordic_curl: 'bodyweight', ab_wheel: 'bodyweight', box_jump: 'bodyweight',
   russian_twist: 'added', cable_woodchop: 'pin',
+
+  // Travel lifts
+  feet_up_pushup: 'added', backpack_split_squat: 'added', one_leg_rdl: 'added',
+  one_leg_calf_raise: 'added', pike_pushup: 'bodyweight', archer_pushup: 'bodyweight',
+  counter_tricep_extension: 'bodyweight', reverse_nordic: 'bodyweight',
+  backpack_side_raise: 'backpack', backpack_row: 'backpack',
+  strap_row: 'strap', strap_rear_delt_raise: 'strap', strap_curl: 'strap', strap_leg_curl: 'strap',
+  band_pulldown: 'band',
 
   // Held for time — the reps field is seconds
   plank: 'seconds', dead_hang: 'seconds', wu_dead_hang: 'seconds',

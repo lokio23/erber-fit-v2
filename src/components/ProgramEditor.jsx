@@ -366,7 +366,7 @@ function AddExercisePanel({ onAdd, onCancel, existingIds, dayKey, isWarmup }) {
     // muscle groups to achieve that, which made it count toward all ten in the
     // volume math; the isCore flag keeps it visible without that side effect.
     return EXERCISE_LIBRARY.filter(ex =>
-      !ex.isWarmup && (ex.isCore || ex.muscleGroups.some(g => dayMuscles.includes(g)))
+      !ex.isWarmup && !ex.isTravel && (ex.isCore || ex.muscleGroups.some(g => dayMuscles.includes(g)))
     )
   }, [dayKey, program, isWarmup])
 

@@ -16,6 +16,7 @@ import { rotationKeys, workoutKeyOf } from './rotation'
 import { currentWeight, withDefaults } from './body'
 import { isTimed } from '../data/loadConventions'
 import { exerciseDisplayName } from '../data/workouts'
+import { travelKind } from '../data/travelWorkouts'
 
 const done = (ex) => (ex?.sets || []).filter(s => s.completed)
 const round1 = (n) => Math.round(n * 10) / 10
@@ -101,7 +102,12 @@ export function buildSummary(session, { sessions = [], program = {}, settings = 
   const earlier = (sessions || [])
     .filter(s => s.id !== session.id && newestFirst(s, session) > 0)
     .sort(newestFirst)
-  const sameWorkout = earlier.filter(s => key && keyOf(s) === key && s.exercises?.some(e => done(e).length))
+  // A travel workout is compared with the last one of its kind, whichever day it stood in
+  // for, and a gym workout never with a travel one: they have no lifts in common.
+  const comparable = (s) => (session.travel
+    ? !!s.travel && travelKind(s.workoutName) === travelKind(session.workoutName)
+    : !s.travel && key && keyOf(s) === key)
+  const sameWorkout = earlier.filter(s => comparable(s) && s.exercises?.some(e => done(e).length))
   const previous = sameWorkout[0] || null
 
   const find = (s, ex) => (s.exercises || []).find(e => e.exerciseId === ex.exerciseId)
@@ -190,7 +196,7 @@ export function buildSummary(session, { sessions = [], program = {}, settings = 
   const weight = currentWeight({ ...body, weighIns }, session.date)
 
   return {
-    name: session.workoutName || program[key]?.name || 'Workout',
+    name: `${session.workoutName || program[key]?.name || 'Workout'}${session.travel ? ' TRAVEL' : ''}`,
     date: session.date,
     unit,
     minutes: trainingMinutes(session),

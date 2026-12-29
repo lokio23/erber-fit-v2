@@ -102,6 +102,7 @@ function SessionRow({ session, expanded, onToggle, unit }) {
             <span className="text-sm font-body font-semibold text-text truncate">
               {session.workoutName}
             </span>
+            {session.travel && <span className="text-[12px] font-mono text-muted shrink-0">Travel</span>}
             <span
               className={`w-2 h-2 rounded-full shrink-0 ${isComplete ? 'bg-accent' : 'bg-accent-secondary'}`}
               style={isComplete ? { boxShadow: '0 0 6px rgba(232,255,71,0.7), 0 0 12px rgba(232,255,71,0.3)' } : { boxShadow: '0 0 6px rgba(255,107,53,0.7), 0 0 12px rgba(255,107,53,0.3)' }}

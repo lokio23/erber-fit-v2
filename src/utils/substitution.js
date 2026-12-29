@@ -97,6 +97,13 @@ function sharesPrimary(a, b) {
   return (a.primary || []).some(m => (b.primary || []).includes(m))
 }
 
+// Gym lifts are swapped for gym lifts. A travel lift is swapped for another travel lift,
+// or for a gym lift that needs no gym: a hotel with a pull-up bar is the usual case.
+function sameSetting(current, candidate) {
+  if (!current.isTravel) return !candidate.isTravel
+  return !!candidate.isTravel || candidate.equipment === 'bodyweight'
+}
+
 // A one-line honest description of how a same-pattern candidate differs.
 function emphasisNote(current, candidate) {
   const parts = []
@@ -152,6 +159,7 @@ export function getSwapOptions(exerciseId, sessions, { reason = null, smithMachi
     e.id !== exerciseId &&
     e.pattern === current.pattern &&
     sharesPrimary(current, e) &&
+    sameSetting(current, e) &&
     !excluded[e.id] &&
     !NEVER_SUGGESTED[e.id] &&
     !exclude.includes(e.id) &&

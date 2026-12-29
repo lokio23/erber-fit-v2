@@ -72,7 +72,9 @@ export function applyProgramDay(session, day) {
 // Only a workout that is still open follows the program. One that is finished is a
 // record of what was done, against what was planned at the time.
 export function followsProgram(session, workoutKey, today) {
-  return session.date === today
+  // A travel workout has its own lifts: editing the gym day must not pour them in.
+  return !session.travel
+    && session.date === today
     && session.workoutKey === workoutKey
     && (!session.completedAt || !!session.resumed)
 }
