@@ -57,6 +57,8 @@ function equipmentOf(exercise) {
 const PUT_DOWN_PATTERNS = new Set(['elbow_flexion', 'shrug'])
 
 export function effortTarget(exercise) {
+  // Light loads only build muscle close to failure, and nothing here can pin anyone.
+  if (LIBRARY[exercise.id]?.isTravel) return { repsLeft: 1, label: 'Last set: stop with 1-2 reps left' }
   const equipment = equipmentOf(exercise)
   const underLoad = (equipment === 'barbell' && !PUT_DOWN_PATTERNS.has(LIBRARY[exercise.id]?.pattern))
     || (equipment === 'bodyweight' && (LIBRARY[exercise.id]?.isCompound ?? exercise.isCompound))
@@ -70,6 +72,12 @@ export function effortTarget(exercise) {
 // Held for time or distance — reps mean something else, so there is nothing to advise.
 function isUntracked(exercise) {
   return getLoadConvention(exercise) === 'seconds' || LIBRARY[exercise.id]?.pattern === 'carry'
+}
+
+// A travel lift with nothing to load: it opens at 0, instead of asking for a weight
+// before the first set can be logged.
+function opensAtZero(exercise) {
+  return !!LIBRARY[exercise.id]?.isTravel && getLoadConvention(exercise) !== 'backpack'
 }
 
 // A pull-up with 10 lb added is bodyweight + 10, so +5 is a small jump, not a 50% one.
@@ -208,7 +216,7 @@ export function recommend(exercise, allHistory, { step = DEFAULT_STEP, bodyweigh
   if (isUntracked(exercise)) {
     return { status: 'untracked', weight: allHistory[0]?.weight ?? null, goals: null }
   }
-  if (allHistory.length === 0) return { status: 'no_data', weight: null, goals: null }
+  if (allHistory.length === 0) return { status: 'no_data', weight: opensAtZero(exercise) ? 0 : null, goals: null }
 
   // Every rule from here on works only from sessions done under this kind of rep target.
   const history = allHistory.filter(h => sameKindOfWork(h.range, exercise))
@@ -359,6 +367,7 @@ export function describe(rec, unit = 'lbs') {
 
   switch (rec.status) {
     case 'no_data':
+      if (rec.weight === 0) return { tone: 'muted', headline: 'First time. Do clean reps and stop with 1-2 left', detail: null }
       return { tone: 'muted', headline: 'First time — pick a weight that lands in the range with 1-2 reps left', detail: null }
     case 'estimate':
       return {

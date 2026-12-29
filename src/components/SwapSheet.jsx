@@ -59,12 +59,14 @@ export default function SwapSheet({ exercise, sessionExercise, sessionId, onClos
   const isMainLift = !!slotLift?.locked
   const remembered = settings.swapMemory?.[slotId] || null
 
+  const isTravel = !!sessions.find(s => s.id === sessionId)?.travel
+
   // Every other lift in this workout, today and in the program. None of them can be
   // offered: the same lift on two cards shares each set logged on either.
   const inWorkout = useMemo(() => {
     const session = sessions.find(s => s.id === sessionId)
     const today = (session?.exercises || []).map(e => e.exerciseId)
-    const planned = (program[session?.workoutKey]?.exercises || []).map(e => e.id).filter(id => id !== slotId)
+    const planned = (session?.travel ? [] : program[session?.workoutKey]?.exercises || []).map(e => e.id).filter(id => id !== slotId)
     return [...new Set([...today, ...planned])].filter(id => id !== exercise.id)
   }, [sessions, program, sessionId, slotId, exercise.id])
 
@@ -85,7 +87,7 @@ export default function SwapSheet({ exercise, sessionExercise, sessionId, onClos
   // Soreness defaults to the lighter day; otherwise whatever was used last time, else the plan.
   const preferred = modeId
     ?? (selected && remembered?.id === selected.id ? remembered.mode : null)
-    ?? (reason === 'sore' ? 'own' : 'slot')
+    ?? (reason === 'sore' || isTravel ? 'own' : 'slot')
   const mode = modes.find(m => m.id === preferred) || modes[0] || null
 
   // What the card will say once the swap is made, so the weight is known before committing.
@@ -263,7 +265,7 @@ export default function SwapSheet({ exercise, sessionExercise, sessionId, onClos
             )}
 
             <div className="flex gap-2">
-              <button
+              {!isTravel && <button
                 onClick={() => (isMainLift ? setConfirming(true) : applySwap(true))}
                 disabled={!selected}
                 className={`flex-1 py-2.5 rounded-lg border text-xs font-mono uppercase tracking-wider transition-colors ${
@@ -271,7 +273,7 @@ export default function SwapSheet({ exercise, sessionExercise, sessionId, onClos
                 }`}
               >
                 Replace in program
-              </button>
+              </button>}
               <button
                 onClick={() => applySwap(false)}
                 disabled={!selected}

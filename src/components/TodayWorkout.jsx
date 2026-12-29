@@ -9,6 +9,7 @@ import RoundTracker from './RoundTracker'
 import { workoutTone } from '../data/workoutTone'
 import { useWorkout } from '../WorkoutContext'
 import { EXERCISE_LIBRARY } from '../data/workouts'
+import { travelVersionOf, DOOR_CHECK } from '../data/travelWorkouts'
 import { countCompletedSets, countTotalSets, getWeeksSinceDate, isDeloadActive, getDeloadSets, getTodayStr, getDateStrFromNow, formatDate, daysSince, isProgressStalled } from '../utils/calculations'
 import { rotationKeys, nextWorkoutKey, defaultWorkoutKey, lastSessionOfWorkout, pendingPostponement } from '../utils/rotation'
 import { daysSinceWeighIn } from '../utils/body'
@@ -23,6 +24,8 @@ export default function TodayWorkout({ onStartTimer, onOpenProgress }) {
   // The workout on screen. Until one is picked, it is whatever was started today, or
   // failing that the next in the cycle — never "today's" by the calendar.
   const [pickedKey, setPickedKey] = useState(null)
+  // The workout being looked at in its travel version, before it is started.
+  const [travelKey, setTravelKey] = useState(null)
   const [editing, setEditing] = useState(false)
   const [confirmAction, setConfirmAction] = useState(null)
   const [showSummary, setShowSummary] = useState(false)
@@ -33,7 +36,13 @@ export default function TodayWorkout({ onStartTimer, onOpenProgress }) {
   // A workout put off until next time, while it is still waiting to be done.
   const waiting = useMemo(() => pendingPostponement(sessions, program, settings.postponed), [sessions, program, settings.postponed])
   const selectedKey = (pickedKey && program[pickedKey]) ? pickedKey : defaultWorkoutKey(sessions, program, todayStr, settings.postponed)
-  const workout = program[selectedKey] || null
+  const session = getTodaysSession(selectedKey)
+
+  // Once started, the session says which version it is.
+  const gymWorkout = program[selectedKey] || null
+  const travelWorkout = useMemo(() => travelVersionOf(gymWorkout), [gymWorkout])
+  const isTravel = session ? !!session.travel : travelKey === selectedKey && !!travelWorkout
+  const workout = (isTravel && travelWorkout) || gymWorkout
   const deloadActive = isDeloadActive(settings)
 
   // Auto-expire deload week
@@ -51,8 +60,6 @@ export default function TodayWorkout({ onStartTimer, onOpenProgress }) {
   }, [workout, deloadActive])
 
   const effectiveWarmups = workout?.warmupExercises || []
-
-  const session = getTodaysSession(selectedKey)
 
   // Workouts with a session today, so the tabs can show where the day stands.
   const todays = useMemo(() => {
@@ -88,7 +95,8 @@ export default function TodayWorkout({ onStartTimer, onOpenProgress }) {
       sessionEx: ex,
     }))
     const swappedOut = new Set(session.exercises.map(ex => ex.swappedFrom).filter(Boolean))
-    const extras = effectiveExercises
+    // A travel workout is only what it started with.
+    const extras = session.travel ? [] : effectiveExercises
       .filter(ex => !session.exercises.some(se => se.exerciseId === ex.id) && !swappedOut.has(ex.id))
       .map(ex => ({ ...ex, sessionEx: undefined }))
     return [...fromSession, ...extras]
@@ -120,8 +128,8 @@ export default function TodayWorkout({ onStartTimer, onOpenProgress }) {
   const planKeys = useMemo(() => (selectedKey ? [selectedKey] : []), [selectedKey])
 
   const handleStartWorkout = useCallback(() => {
-    startSession(selectedKey)
-  }, [startSession, selectedKey])
+    startSession(selectedKey, { travel: isTravel })
+  }, [startSession, selectedKey, isTravel])
 
   // Put this workout off: the cycle offers the one after it, then comes back to it.
   const handlePostpone = useCallback(() => {
@@ -281,13 +289,14 @@ export default function TodayWorkout({ onStartTimer, onOpenProgress }) {
               {workout.focus}
             </span>
           </div>
-          <button
+          {/* The pencil edits the gym day, which is not what is on screen here. */}
+          {!isTravel && <button
             onClick={() => setEditing(true)}
             className="p-2 text-muted hover:text-accent transition-colors"
             aria-label={`Edit ${workout.name}`}
           >
             <Pencil size={16} />
-          </button>
+          </button>}
         </div>
 
         {/* Muscle group pills */}
@@ -306,6 +315,13 @@ export default function TodayWorkout({ onStartTimer, onOpenProgress }) {
         {/* Above the lifts, where it is read before anything is picked up. */}
         {coachLine && !finished && (
           <p className="text-[15px] font-body text-text leading-snug mt-3">{coachLine}</p>
+        )}
+
+        {isTravel && !finished && (
+          <div className="mt-3 px-3 py-2.5 rounded-lg bg-card border border-border text-[13px] font-body text-muted leading-snug space-y-1">
+            {workout.needs && <p>You need {workout.needs}.</p>}
+            {workout.door && <p>{DOOR_CHECK}</p>}
+          </div>
         )}
 
         {/* Progress bar — with an active session */}
@@ -336,8 +352,16 @@ export default function TodayWorkout({ onStartTimer, onOpenProgress }) {
               className="mt-4 w-full py-3 rounded-lg text-bg font-display text-lg tracking-wider transition-all active:scale-[0.98]"
               style={{ background: 'linear-gradient(135deg, #c8e040, #e8ff47, #f0ff6a)', boxShadow: '0 0 16px rgba(232,255,71,0.25), 0 4px 12px rgba(0,0,0,0.4)' }}
             >
-              START {workout.name}
+              START {workout.name}{isTravel ? ' TRAVEL' : ''}
             </button>
+            {travelWorkout && (
+              <button
+                onClick={() => setTravelKey(isTravel ? null : selectedKey)}
+                className="mt-2 w-full min-h-11 rounded-lg border border-border bg-card text-sm font-body font-medium text-text active:opacity-70"
+              >
+                {isTravel ? 'Back to the gym version' : 'Can’t get to the gym?'}
+              </button>
+            )}
             {/* Sore, short of time: do the next one today and this one after it. */}
             {canPostpone && (
               <button
@@ -367,7 +391,7 @@ export default function TodayWorkout({ onStartTimer, onOpenProgress }) {
               </p>
             )}
             {/* What to push in the workout that is about to start */}
-            {selectedKey !== 'abs' && (
+            {selectedKey !== 'abs' && !isTravel && (
               <div className="mt-4">
                 <NextWeights workoutKeys={planKeys} compact />
               </div>
