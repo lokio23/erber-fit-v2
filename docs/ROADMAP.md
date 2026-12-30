@@ -455,6 +455,7 @@ jump to each. The training-day grid and the folded sections of the earlier versi
       `travel: true`, so the rotation, the week and the muscle counts need no special case.
 - [x] **Its lifts have their own records** and never touch a gym lift's progression. They are
       kept out of the gym's swap lists and the program editor (`isTravel` in the library).
+- [x] On the round bar a travel workout is a deeper version of its color.
 - [ ] The sets and reps are judgement. The evidence is that light loads grow muscle when taken
       near failure; almost none of it is on trained lifters using only bodyweight.
 

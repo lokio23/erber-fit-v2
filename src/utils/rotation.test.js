@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { rotationKeys, nextWorkoutKey, defaultWorkoutKey, lastSessionOfWorkout, sessionIdFor, pendingPostponement, roundSoFar } from './rotation'
+import { workoutTone, travelTone } from '../data/workoutTone'
 import { DEFAULT_PROGRAM } from '../data/workouts'
 
 const program = DEFAULT_PROGRAM
@@ -239,6 +240,21 @@ describe('the round so far', () => {
   it('fills in as workouts are done, out of order or not', () => {
     expect(round([])).toEqual([])
     expect(round(run(['PUSH A', 'LEGS A']))).toEqual(['PUSH A', 'LEGS A'])
+  })
+
+  it('says which were done away from the gym, until the round starts over', () => {
+    const away = (sessions) => names([...roundSoFar(sessions, program).travel])
+    const trip = [did('2026-12-01', 'PULL A'), did('2026-12-02', 'PUSH B', { travel: true })]
+    expect(round(trip)).toEqual(['PULL A', 'PUSH B'])
+    expect(away(trip)).toEqual(['PUSH B'])
+    expect(away([...trip, did('2026-12-05', 'PUSH B')])).toEqual([])
+  })
+
+  it('gives each kind of workout its own color for those', () => {
+    const kinds = ['PUSH B', 'PULL B', 'LEGS B']
+    expect(new Set([...kinds.map(workoutTone), ...kinds.map(travelTone)]).size).toBe(6)
+    expect(travelTone('PUSH A')).toBe(travelTone('PUSH B'))
+    expect(travelTone('Arms')).toBe(workoutTone('Arms'))
   })
 
   it('stays full until the next workout, then starts over', () => {

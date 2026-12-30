@@ -2,13 +2,13 @@ import { useMemo } from 'react'
 import { useWorkout } from '../WorkoutContext'
 import { calcStreak } from '../utils/calculations'
 import { roundSoFar } from '../utils/rotation'
-import { workoutTone } from '../data/workoutTone'
+import { workoutTone, travelTone } from '../data/workoutTone'
 
 // The six workouts of the round, filled in as they are done. It counts what has been
 // done and never what has not: no missed days, no broken streaks.
 export default function RoundTracker() {
   const { program, sessions } = useWorkout()
-  const { keys, done } = useMemo(() => roundSoFar(sessions, program), [sessions, program])
+  const { keys, done, travel } = useMemo(() => roundSoFar(sessions, program), [sessions, program])
   const streak = calcStreak(sessions)
   if (keys.length === 0 || done.size === 0) return null
 
@@ -20,7 +20,7 @@ export default function RoundTracker() {
           <div
             key={key}
             className="flex-1 h-2 rounded-full bg-border"
-            style={done.has(key) ? { background: workoutTone(program[key].name) } : undefined}
+            style={done.has(key) ? { background: (travel.has(key) ? travelTone : workoutTone)(program[key].name) } : undefined}
           />
         ))}
       </div>
